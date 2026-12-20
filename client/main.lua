@@ -916,11 +916,7 @@ function updateChips(v)
                     if amt > 0 and not gone then
                         want[row.slot .. ':' .. key] = true
                         local lx, ly = rlSpot(key)
-                        if key:sub(1, 2) == 'm:' then
-                            ly = ly + (row.slot - 2.5) * 0.003 -- a chip on a line stays on the line; players are told apart by the height only
-                        else
-                            lx = lx + (row.slot - 2.5) * 0.012 -- players on the same spot lie next to each other
-                        end
+                        ly = ly + (row.slot - 2.5) * 0.003 -- a chip lies exactly on its spot; seats are told apart by the height (and a few millimetres)
                         setChip(v.id, cfg, row.slot, key, amt, { lx, ly, z = 0.947 + 0.003 * row.slot, yaw = h })
                     end
                 end
