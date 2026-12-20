@@ -110,6 +110,40 @@ local function text(str, x, y, scale)
     BeginTextCommandDisplayText('STRING') AddTextComponentSubstringPlayerName(str) EndTextCommandDisplayText(x, y)
 end
 
+local function txt(str, x, y, scale, r, g, b, centre)
+    SetTextFont(4) SetTextScale(0.0, scale) SetTextColour(r, g, b, 255) SetTextCentre(centre ~= false)
+    BeginTextCommandDisplayText('STRING') AddTextComponentSubstringPlayerName(str) EndTextCommandDisplayText(x, y)
+end
+
+local function key(label, x, y)
+    local w = 0.012 + #label * 0.0055
+    DrawRect(x, y + 0.014, w, 0.028, 255, 255, 255, 235)
+    txt(label, x, y, 0.32, 20, 20, 20)
+    return w
+end
+
+local function panel(s)
+    local cx, cy, w, h = 0.5, 0.80, 0.44, 0.15
+    DrawRect(cx, cy, w, h, 12, 12, 16, 215)
+    DrawRect(cx, cy - h / 2 + 0.0015, w, 0.003, 212, 175, 55, 255) -- gold top line
+    DrawRect(cx, cy + h / 2 - 0.0015, w, 0.003, 212, 175, 55, 255)
+    local cols = { { L('slot_native_bet'), tostring(s.bet) }, { L('slot_native_chips'), tostring(s.chips) }, { L('slot_native_last'), tostring(s.last) } }
+    for i, c in ipairs(cols) do
+        local x = cx - w / 3 + (i - 1) * (w / 3)
+        txt(c[1]:upper(), x, cy - 0.066, 0.3, 212, 175, 55)
+        txt(c[2], x, cy - 0.052, 0.62, 255, 255, 255)
+    end
+    DrawRect(cx, cy - 0.003, w - 0.04, 0.001, 255, 255, 255, 60)
+    txt(s.msg, cx, cy + 0.003, 0.42, 235, 235, 235)
+    local y, x = cy + 0.043, cx - 0.17
+    for _, k in ipairs({ { 'UP/DOWN', 'slot_native_k_bet' }, { 'ENTER', 'slot_native_k_spin' }, { 'BACKSPACE', 'slot_native_k_leave' } }) do
+        local kw = key(k[1], x + (0.0125 + #k[1] * 0.0055) / 2, y)
+        local t = L(k[2])
+        txt(t, x + kw + 0.004 + #t * 0.0032, y + 0.002, 0.34, 220, 220, 220)
+        x = x + kw + 0.012 + #t * 0.0064 + 0.02
+    end
+end
+
 local function sfCall(m, method, ...)
     BeginScaleformMovieMethod(m, method)
     for _, a in ipairs({ ... }) do
@@ -134,6 +168,7 @@ local function cleanup(s)
     if s.movie then SetScaleformMovieAsNoLongerNeeded(s.movie) end
     if s.rt and IsNamedRendertargetRegistered(s.rtName) then ReleaseNamedRendertarget(s.rtName) end
     local ped = PlayerPedId()
+    if s.cam then RenderScriptCams(false, true, 600, true, false) DestroyCam(s.cam, false) end
     if s.scene then DisposeSynchronizedScene(s.scene) end
     ClearPedTasks(ped)
     active = nil
@@ -225,6 +260,16 @@ function NativeSlots.open(index)
     anim(s, 'enter_left', false)
     Wait(2500)
     anim(s, 'base_idle', true)
+    local head = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
+    local mp = GetOffsetFromEntityInWorldCoords(machine, 0.0, 0.0, 1.2)
+    local dv = vector3(mp.x - head.x, mp.y - head.y, 0.0)
+    local dl = #dv > 0.001 and #dv or 1.0
+    local dir = dv / dl
+    s.cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+    SetCamCoord(s.cam, head.x - dir.x * 0.45, head.y - dir.y * 0.45, head.z + 0.28)
+    PointCamAtCoord(s.cam, mp.x, mp.y, mp.z)
+    SetCamFov(s.cam, 45.0)
+    RenderScriptCams(true, true, 800, true, false)
 
     CreateThread(function() -- display strip
         while s.alive do
@@ -243,9 +288,7 @@ function NativeSlots.open(index)
             DisableAllControlActions(0)
             EnableControlAction(0, 249, true) -- push to talk
             if IsEntityDead(ped) then break end
-            DrawRect(0.5, 0.775, 0.62, 0.085, 0, 0, 0, 170)
-            text(('%s   |   %s: %d   %s: %d'):format(s.msg, L('slot_native_bet'), s.bet, L('slot_native_chips'), s.chips), 0.5, 0.75, 0.5)
-            text(L('slot_native_keys'), 0.5, 0.795, 0.4)
+            panel(s)
             if not s.busy then
                 if IsDisabledControlJustPressed(0, 172) or IsDisabledControlJustPressed(0, 241) then s.bi = math.min(s.bi + 1, #Config.SlotBets) s.bet = Config.SlotBets[s.bi] strip(s)
                 elseif IsDisabledControlJustPressed(0, 173) or IsDisabledControlJustPressed(0, 242) then s.bi = math.max(s.bi - 1, 1) s.bet = Config.SlotBets[s.bi] strip(s) end

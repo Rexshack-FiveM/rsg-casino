@@ -135,7 +135,10 @@
   "slot_native_ready": "Πατήστε Enter για περιστροφή",
   "slot_native_bet": "Ποντάρισμα",
   "slot_native_chips": "Μάρκες",
-  "slot_native_keys": "Πάνω/Κάτω ή ροδέλα: ποντάρισμα   Enter: περιστροφή   Backspace: έξοδος",
   "slot_native_win": "Κερδίσατε %s μάρκες",
-  "slot_native_lose": "Καμία νίκη"
+  "slot_native_lose": "Καμία νίκη",
+  "slot_native_last": "Τελευταίο κέρδος",
+  "slot_native_k_bet": "Ποντάρισμα",
+  "slot_native_k_spin": "Περιστροφή",
+  "slot_native_k_leave": "Έξοδος"
 }

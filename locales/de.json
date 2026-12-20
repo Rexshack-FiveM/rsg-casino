@@ -135,7 +135,10 @@
   "slot_native_ready": "Enter zum Drehen",
   "slot_native_bet": "Einsatz",
   "slot_native_chips": "Chips",
-  "slot_native_keys": "Hoch/Runter oder Rad: Einsatz   Enter: drehen   Rücktaste: gehen",
   "slot_native_win": "Du hast %s Chips gewonnen",
-  "slot_native_lose": "Kein Gewinn"
+  "slot_native_lose": "Kein Gewinn",
+  "slot_native_last": "Letzter Gewinn",
+  "slot_native_k_bet": "Einsatz",
+  "slot_native_k_spin": "Drehen",
+  "slot_native_k_leave": "Gehen"
 }

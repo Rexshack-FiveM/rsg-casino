@@ -135,7 +135,10 @@
   "slot_native_ready": "Pressione Enter para girar",
   "slot_native_bet": "Aposta",
   "slot_native_chips": "Fichas",
-  "slot_native_keys": "Cima/Baixo ou roda: aposta   Enter: girar   Backspace: sair",
   "slot_native_win": "Você ganhou %s fichas",
-  "slot_native_lose": "Sem prêmio"
+  "slot_native_lose": "Sem prêmio",
+  "slot_native_last": "Último prêmio",
+  "slot_native_k_bet": "Aposta",
+  "slot_native_k_spin": "Girar",
+  "slot_native_k_leave": "Sair"
 }

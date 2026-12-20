@@ -135,7 +135,10 @@
   "slot_native_ready": "Enterキーで回す",
   "slot_native_bet": "ベット",
   "slot_native_chips": "チップ",
-  "slot_native_keys": "上下またはホイール：ベット   Enter：回す   Backspace：離れる",
   "slot_native_win": "%s チップ獲得",
-  "slot_native_lose": "はずれ"
+  "slot_native_lose": "はずれ",
+  "slot_native_last": "前回の獲得",
+  "slot_native_k_bet": "ベット",
+  "slot_native_k_spin": "回す",
+  "slot_native_k_leave": "離れる"
 }

@@ -135,7 +135,10 @@
   "slot_native_ready": "Appuyez sur Entrée pour lancer",
   "slot_native_bet": "Mise",
   "slot_native_chips": "Jetons",
-  "slot_native_keys": "Haut/Bas ou molette : mise   Entrée : lancer   Retour : quitter",
   "slot_native_win": "Vous avez gagné %s jetons",
-  "slot_native_lose": "Perdu"
+  "slot_native_lose": "Perdu",
+  "slot_native_last": "Dernier gain",
+  "slot_native_k_bet": "Mise",
+  "slot_native_k_spin": "Lancer",
+  "slot_native_k_leave": "Quitter"
 }

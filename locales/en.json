@@ -135,7 +135,10 @@
   "slot_native_ready": "Press Enter to spin",
   "slot_native_bet": "Bet",
   "slot_native_chips": "Chips",
-  "slot_native_keys": "Up/Down or wheel: bet   Enter: spin   Backspace: leave",
   "slot_native_win": "You won %s chips",
-  "slot_native_lose": "No win"
+  "slot_native_lose": "No win",
+  "slot_native_last": "Last win",
+  "slot_native_k_bet": "Bet",
+  "slot_native_k_spin": "Spin",
+  "slot_native_k_leave": "Leave"
 }
