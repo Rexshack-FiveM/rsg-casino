@@ -1012,10 +1012,23 @@ local rlCursor -- below
 local RL_CELLS = {}
 for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
 
+-- The cursor of the layout camera: the mouse movement moves it, so it does not depend on the game's cursor position controls.
+local function rlCursorDraw(s)
+    local speed = (Config.MouseSpeed or 1.0) * 0.12
+    local dx, dy = GetDisabledControlNormal(0, 1), GetDisabledControlNormal(0, 2)
+    s.cx = math.max(0.0, math.min(1.0, (s.cx or 0.5) + dx * speed))
+    s.cy = math.max(0.0, math.min(1.0, (s.cy or 0.5) + dy * speed * 1.78))
+    local x, y = s.cx, s.cy
+    DrawRect(x, y, 0.0125, 0.0035, 0, 0, 0, 220)
+    DrawRect(x, y, 0.0035, 0.0222, 0, 0, 0, 220)
+    DrawRect(x, y, 0.0105, 0.0015, 255, 255, 255, 255)
+    DrawRect(x, y, 0.0015, 0.0192, 255, 255, 255, 255)
+end
+
 -- Moves the target to the spot closest to the mouse on the screen (the game's own projection of every spot, so no camera maths is
 -- needed); true when the target changed.
 local function rlAim(s)
-    local nx, ny = GetDisabledControlNormal(0, 239), GetDisabledControlNormal(0, 240)
+    local nx, ny = s.cx or 0.5, s.cy or 0.5
     if nx == s.mx and ny == s.my then return false end
     s.mx, s.my = nx, ny
     local cfg = tableConfig(s.v.id)
@@ -1092,7 +1105,7 @@ local function slimKeys(s)
         local function run(fn) if busy then return end busy = true CreateThread(function() fn() busy = false end) end
         while slim == s do
             DisableAllControlActions(0)
-            if s.cam then SetMouseCursorThisFrame() end -- the mouse arrow is drawn while the layout camera is on
+            if s.cam then rlCursorDraw(s) end -- the cursor is our own: it moves with the mouse and is drawn here
             for _, c in ipairs(KEEP) do EnableControlAction(0, c, true) end
             for _, c in pairs(KEY) do EnableControlAction(0, c, true) end
             if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end
