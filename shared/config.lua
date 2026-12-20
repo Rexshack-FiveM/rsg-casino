@@ -22,7 +22,7 @@ Config.Marker = { type = 29, size = 0.5, r = 45, g = 212, b = 191, a = 160 }
 Config.Blip = { sprite = 679, colour = 5, scale = 0.9, label = 'Diamond Casino' }
 
 -- The cage is where chips are bought and cashed out. The coordinates are inside the Diamond Casino main floor.
-Config.Cage = { coords = vector3(1110.20, 216.60, -49.45) }
+Config.Cage = { coords = vector3(1116.09, 219.90, -49.44) }
 
 -- Slot machines: stand at one and use it. These coordinates are best guesses around the cage; check them in game.
 Config.Slots = {
