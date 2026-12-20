@@ -46,7 +46,7 @@ Config.SlotSound = { Enabled = true, Volume = 0.35 }
 -- Native machines (the game's own slot props, reels and top display). If no machine prop is found near a Config.Slots entry, the NUI window is used.
 -- side: metres in front of the machine where the player stands (flip the sign if the player faces away). symbols: our reel ids -> the game's symbol numbers (check the look in game).
 Config.Native = { enabled = true, radius = 2.5,
-    symbols = { cherry = 1, lemon = 2, bell = 3, bar = 4, seven = 7, diamond = 5 } }
+    symbols = { cherry = 1, lemon = 2, bell = 3, bar = 4, seven = 7, diamond = 6 } }
 Config.TwoCherries = 2 -- with these values the slots return about 91.5% over time
 
 -- Shared tables. game is 'blackjack', 'roulette' or 'threecard'; seats is how many players fit; min and max are chips per bet

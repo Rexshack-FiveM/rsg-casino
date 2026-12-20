@@ -5,11 +5,8 @@ NativeSlots = {}
 local N = Config.Native
 local MODELS = {}
 for i = 1, 8 do MODELS[i] = joaat(('vw_prop_casino_slot_0%da'):format(i)) end
-local STRIPS = { -- symbol on each of the 16 reel positions (22.5 degrees apart)
-    { 0, 6, 1, 2, 3, 4, 7, 2, 1, 3, 4, 1, 0, 5, 1, 0 },
-    { 3, 0, 1, 6, 3, 1, 0, 3, 2, 7, 5, 0, 1, 7, 4, 0 },
-    { 0, 1, 7, 6, 0, 2, 2, 4, 0, 1, 0, 5, 0, 2, 5, 0 },
-}
+local FACE = { 5, 2, 1, 3, 7, 6, 1, 4, 5, 2, 3, 7, 2, 4, 1, 7 } -- symbol on each of the 16 reel faces (22.5 degrees apart), same on all three reels
+local STRIPS = { FACE, FACE, FACE }
 local OFFS = { vector3(-0.115, 0.047, 0.906), vector3(0.005, 0.047, 0.906), vector3(0.125, 0.047, 0.906) }
 
 local SEATS = { -- the game's own seat origins (x, y, z, heading) for its sit/spin animations
@@ -220,7 +217,7 @@ function NativeSlots.open(index)
     if not res or not res.ok then exports['rsg-core']:Notify(L(res and res.err or 'err_generic')) return true end
 
     local ped = PlayerPedId()
-    local s = { machine = machine, theme = theme, chips = res.chips, bi = 1, bet = Config.SlotBets[1], last = 0, a = {}, b = {}, ang = { 0.0, 0.0, 0.0 }, alive = true, busy = false, msg = L('slot_native_ready') }
+    local s = { machine = machine, theme = theme, chips = res.chips, bi = 1, bet = Config.SlotBets[1], last = 0, a = {}, b = {}, ang = { 0.0, 0.0, 0.0 }, alive = true, busy = false, t0 = GetGameTimer(), msg = L('slot_native_ready') }
     active = s
     local sex = IsPedMale(ped) and 'male' or 'female'
     local dict = ('anim_casino_a@amb@casino@games@slots@%s'):format(sex)
@@ -288,21 +285,32 @@ function NativeSlots.open(index)
             DisableAllControlActions(0)
             EnableControlAction(0, 249, true) -- push to talk
             if IsEntityDead(ped) then break end
-            panel(s)
+            if GetGameTimer() - s.t0 < 7000 then -- short key hint after sitting down, then the screen stays clear
+                txt(('%s: %s   %s: %s   %s: %s'):format('UP/DOWN', L('slot_native_k_bet'), 'ENTER', L('slot_native_k_spin'), 'BACKSPACE', L('slot_native_k_leave')), 0.5, 0.86, 0.4, 255, 255, 255)
+            end
             if not s.busy then
-                if IsDisabledControlJustPressed(0, 172) or IsDisabledControlJustPressed(0, 241) then s.bi = math.min(s.bi + 1, #Config.SlotBets) s.bet = Config.SlotBets[s.bi] strip(s)
-                elseif IsDisabledControlJustPressed(0, 173) or IsDisabledControlJustPressed(0, 242) then s.bi = math.max(s.bi - 1, 1) s.bet = Config.SlotBets[s.bi] strip(s) end
+                local up = IsDisabledControlJustPressed(0, 172) or IsDisabledControlJustPressed(0, 241)
+                local dn = IsDisabledControlJustPressed(0, 173) or IsDisabledControlJustPressed(0, 242)
+                if up or dn then -- the player presses the machine's bet button
+                    s.busy = true
+                    s.bi = up and (s.bi % #Config.SlotBets + 1) or ((s.bi - 2) % #Config.SlotBets + 1)
+                    s.bet = Config.SlotBets[s.bi]
+                    anim(s, 'press_betone_a', false)
+                    Wait(500) strip(s) Wait(500)
+                    anim(s, 'base_idle', true)
+                    s.busy = false
+                end
                 if IsDisabledControlJustPressed(0, 191) or IsDisabledControlJustPressed(0, 201) then
                     s.busy = true
-                    anim(s, 'pull_spin', false)
+                    anim(s, 'press_spin', false)
                     local r = Callback.await('slotSpin', index, s.bet)
                     if not r or not r.ok then
-                        s.msg = L(r and r.err or 'err_generic') s.busy = false anim(s, 'base_idle', true)
+                        exports['rsg-core']:Notify(L(r and r.err or 'err_generic')) s.busy = false anim(s, 'base_idle', true)
                     else
                         spin(s, r.reels)
                         s.chips, s.last = r.chips, r.win
                         strip(s)
-                        s.msg = r.win > 0 and L('slot_native_win', r.win) or L('slot_native_lose')
+                        exports['rsg-core']:Notify(r.win > 0 and L('slot_native_win', r.win) or L('slot_native_lose'))
                         anim(s, r.win > 0 and 'win' or 'lose', false)
                         Wait(1500)
                         anim(s, 'base_idle', true)
