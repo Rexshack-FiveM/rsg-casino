@@ -1,0 +1,37 @@
+# rsg-casino
+
+> **For FiveM for GTA V Enhanced only.** Not tested on a live server.
+
+The Diamond Casino, with the chip cage at 1110.20, 216.60, -49.45.
+
+- **Cage:** buy chips with cash or bank money and cash them out again. Chips are an item (`casino_chip`) in rsg-inventory, 1 chip = $1 (`Config.ChipValue`).
+- **Slots:** six machines, bets of 5 to 100 chips, about 91.5% return. Three of a kind pays up to 250x, two cherries pay 2x.
+- **Blackjack:** shared tables of up to 5 players against the dealer. Hit, stand, double down; blackjack pays 3:2, the dealer stands on 17.
+- **Roulette:** shared tables of up to 8 players, single zero. Numbers (35:1), red or black, odd or even, 1-18 or 19-36 (1:1), dozens and columns (2:1).
+- **Three Card Poker:** shared tables of up to 5 players. Ante, then play (a second ante) or fold; the dealer needs Queen high; ante bonus for a straight (1:1), three of a kind (4:1) and a straight flush (5:1).
+- Every table runs its own rounds with timers while somebody sits at it. The server deals, spins and pays; the screen only sends bets and choices.
+
+## Install
+1. Requires rsg-core, rsg-inventory and oxmysql. Add `ensure rsg-casino` to server.cfg after them.
+2. The table `rsg_casino_state` and the chip item are created automatically on start. To import the table by hand, use `sql/rsg-casino.sql`.
+3. **Check the coordinates in game.** The cage is at your coordinates; the slot machines and tables in `shared/config.lua` are best guesses.
+4. Staff can top up the house with `/casinofunds [add|remove|set] [amount]` (ACE `rsg.admin`).
+
+Language: `setr rsg_locale "en"` (en, de, el, es, fr, ja, nl, pl, pt-br, ro).
+
+## The house bankroll
+Winnings are paid from the house funds and losses go into them. A bet is refused when the house could not pay the best possible win, so the casino can run dry. It starts with `Config.StartFunds` (chips, created once on the first start).
+
+## Discord log
+Uses the shared webhook system of rsg-core, channel `casino`. Set `set rsg_webhook_casino "https://discord.com/api/webhooks/..."` (or the default `set rsg_webhook`) in server.cfg. Nothing is sent until a webhook is set.
+Big wins and losses (`Config.LogWin`, alert level from `Config.LogAlert`), large chip purchases and cash outs (`Config.LogCage`) and staff changes to the house funds.
+
+## Target
+With rsg-target running, hold the target key (Left Alt), aim at the cage, a slot machine or a table and click. Without it, or with `Config.UseTarget = false`, the marker and E are used.
+
+## Support
+- https://buymeacoffee.com/rexshack
+- https://rexshack.tebex.store
+
+## Dealers
+Blackjack tables have a casino dealer ped with the game's own idle and card check animations (`Config.Dealers`). Not tested in game; check coordinates and animations there.

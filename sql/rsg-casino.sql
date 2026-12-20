@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS rsg_casino_state (
+    name VARCHAR(40) NOT NULL PRIMARY KEY,
+    value BIGINT NOT NULL
+);

@@ -1,0 +1,77 @@
+:root { --bg: #0e1118; --panel: #151a24; --panel2: #1c2230; --line: #2a3142; --text: #eef1f7; --dim: #98a1b5; --accent: #2dd4bf; --gold: #fbbf24; --warn: #fb923c; --btn-ok: #007a5a; --btn-bad: #b84800; --felt: #0f3d36; }
+* { box-sizing: border-box; }
+body { margin: 0; background: transparent; font: 14px system-ui, sans-serif; color: var(--text); user-select: none; }
+#casino[hidden] { display: none; }
+#casino { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 7, 12, .62); backdrop-filter: blur(3px); }
+.win { width: min(1040px, 96vw); max-height: 94vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); overflow: hidden; }
+.win.small { width: min(460px, 96vw); }
+.head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.head h1 { margin: 0; font-size: 18px; flex: 1; }
+.pill { padding: 4px 11px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); font-weight: 600; }
+.pill b { color: var(--gold); }
+.body { padding: 16px; overflow-y: auto; }
+button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+button.ok { background: var(--btn-ok); border-color: rgba(255,255,255,.35); font-weight: 600; }
+button.bad { background: var(--btn-bad); border-color: rgba(255,255,255,.35); font-weight: 600; }
+button.primary { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 700; }
+button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+input { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; user-select: text; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.dim { color: var(--dim); }
+.toast { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; background: var(--btn-bad); border: 1px solid rgba(255,255,255,.35); z-index: 5; }
+.toast.good { background: var(--btn-ok); }
+
+/* slots */
+.reels { display: flex; gap: 12px; justify-content: center; margin: 18px 0; }
+.reel { width: 104px; height: 124px; display: grid; place-items: center; border-radius: 14px; background: #0a0d14; border: 2px solid var(--line); }
+.reel svg { width: 76px; height: 76px; }
+.reel.spin { border-color: var(--accent); }
+.slotmsg { text-align: center; min-height: 28px; font-size: 18px; font-weight: 700; }
+.slotmsg.win { color: var(--gold); }
+
+/* tables */
+.felt { background: var(--felt); border: 1px solid #1b6258; border-radius: 16px; padding: 14px; }
+.status { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.status .grow { flex: 1; font-weight: 600; font-size: 16px; }
+.count { min-width: 44px; text-align: center; font-weight: 700; font-size: 18px; color: var(--gold); }
+.seats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; }
+.seat { min-width: 150px; padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, .28); border: 2px solid transparent; text-align: center; }
+.seat.you { border-color: var(--accent); }
+.seat.turn { border-color: var(--gold); }
+.seat .name { font-weight: 600; margin-bottom: 4px; }
+.seat .bet { color: var(--gold); font-weight: 600; min-height: 20px; }
+.seat .res { font-weight: 700; min-height: 20px; }
+.seat .res.good::before { content: '\2713 '; }
+.seat .res.badres::before { content: '\2717 '; }
+.cards { display: flex; gap: 5px; justify-content: center; min-height: 64px; margin: 6px 0; }
+.card { width: 44px; height: 62px; border-radius: 7px; background: #f5f5f0; color: #14161c; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; line-height: 1.1; }
+.card.redsuit { color: #a63d00; }
+.card .suit { font-size: 20px; }
+.card.back { background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 4px, #1e3a8a 4px, #1e3a8a 8px); color: transparent; border: 2px solid #f5f5f0; }
+.dealer { text-align: center; }
+.dealer .label { font-weight: 600; margin-bottom: 2px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 10px; }
+.controls input { width: 110px; }
+
+/* roulette: red cells carry a diamond mark and the zero a dot, so colour is never the only cue */
+.board { display: grid; grid-template-columns: 54px repeat(12, 1fr) 54px; gap: 3px; margin: 8px 0; }
+.cell { position: relative; padding: 10px 0; text-align: center; border-radius: 6px; font-weight: 700; border: 1px solid rgba(255,255,255,.2); cursor: pointer; background: #181b22; }
+.cell.red { background: #8f3500; }
+.cell.red::after { content: '\25C6'; position: absolute; top: 1px; right: 4px; font-size: 8px; }
+.cell.zero { background: #00634a; grid-row: span 3; display: grid; place-items: center; }
+.cell.zero::after { content: '\25CF'; position: absolute; top: 1px; right: 4px; font-size: 8px; }
+.cell.outside { background: rgba(0,0,0,.3); font-weight: 600; }
+.cell:hover { outline: 2px solid var(--gold); }
+.cell .chipmark { position: absolute; left: 3px; bottom: 2px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: var(--gold); color: #1c1500; font-size: 10px; }
+.outside-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin: 3px 0 3px 57px; width: calc(100% - 57px); }
+.doz-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 3px 57px 3px 57px; width: calc(100% - 114px); }
+.hist { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
+.hist span { min-width: 28px; padding: 3px 6px; text-align: center; border-radius: 6px; background: #181b22; font-weight: 700; }
+.hist span.red { background: #8f3500; }
+.hist span.red::after { content: ' \25C6'; font-size: 8px; }
+.hist span.zero { background: #00634a; }
+.hist span.zero::after { content: ' \25CF'; font-size: 8px; }
+.wheel { text-align: center; font-size: 40px; font-weight: 800; min-height: 56px; }

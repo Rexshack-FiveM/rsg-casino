@@ -1,0 +1,52 @@
+# rsg-casino documentation
+
+> **For FiveM for GTA V Enhanced only.**
+
+## Overview
+A casino built around chips. The server owns everything: it takes the chips when a bet is placed, deals the cards, spins the wheel and reels, and pays winners. The NUI only sends a bet or a choice.
+
+## Requirements
+rsg-core (callbacks, locale, money, logging), rsg-inventory (the chip item) and oxmysql (house funds). rsg-target is optional.
+
+## Chips and the cage
+- Chips are the item `casino_chip` (created automatically with weight 1). `Config.ChipValue` dollars per chip, `Config.MinBuy` and `Config.MaxBuy` limit a purchase, `Config.PayFrom` lists the accounts tried in order.
+- Buying uses the money reason `transfer:casino_chips` and cashing out `transfer:casino_cashout`, so rsg-economy does not count them as money created or removed. A refund after a failed purchase uses `refund:casino`.
+- Winnings that do not fit in the inventory are paid to the bank (`transfer:casino_payout`).
+
+## House bankroll
+`rsg_casino_state` (name `funds`). A bet reserves the most the house could lose on it; if funds minus open reservations is lower, the bet is refused (`err_house`). Results add or remove chips from the funds. `/casinofunds` shows and changes it. Server export `GetFunds()`.
+
+## Slots (`server/slots.lua`)
+`Config.Reels` lists symbols with a weight and a three-of-a-kind payout; `Config.TwoCherries` pays exactly two cherries. Bets come from `Config.SlotBets`. The server picks the reels; `Config.SlotCooldown` limits spins. With the default values the return is about 91.5%.
+
+## Tables (`server/tables.lua`)
+`Config.Tables` lists the tables: id, game (`blackjack`, `roulette`, `threecard`), coordinates, seats, minimum and maximum. A player joins at the table (server checks distance), watches until the next betting phase, and is stood up if they walk further than `Config.TableDistance`, die or leave. `Config.Timing` sets the phase lengths in seconds.
+- **Blackjack:** 4 decks reshuffled every round, blackjack 3:2, dealer stands on all 17, double down on two cards, no splits or insurance. A dealer blackjack ends the round.
+- **Roulette:** single zero. Outside bets lose on 0. Bets are limited per chip and in total per round by the table minimum and maximum.
+- **Three Card Poker:** ante, then play (another ante) or fold. Dealer qualifies with Queen high or better. Ante bonus is paid to anyone who plays.
+- Chips are taken when a bet is placed. Changing the bet or leaving during the betting phase returns them. Leaving or being stood up during a round plays the hand out (blackjack stands, three card poker folds) and pays any win. Disconnecting during a round forfeits the stake.
+- A round that errors refunds every open bet.
+
+## Security
+- Table, slot and cage actions check the player's server-side position, that they are alive, a per-player cooldown and the amounts. The client never sends chips, prices, cards or results.
+- Seats are cleared when a player drops or unloads (Enhanced reuses server ids).
+
+## Colour blindness
+Red roulette numbers carry a diamond mark and zero a dot, cards use suit shapes, and the good and bad buttons use teal/orange and bluish green/vermillion instead of green and red.
+
+## Discord log
+Channel `casino` (set `set rsg_webhook_casino "..."` or `set rsg_webhook`). Events: `result` (big wins and losses), `buy`, `cashout`, `funds`. Switch them off in rsg-core `Config.Webhooks.Disabled` (for example `casino:result`).
+
+## Known limitations
+- Slot and table coordinates are guesses and must be checked in game; there are no 3D cards or chips and no native roulette wheel spin; the tables are played in the screen.
+- Dealer peds (blackjack tables only) use the game's own casino dealer models and animations (`anim_casino_b@amb@casino@games@...`, taken from public Diamond Casino blackjack scripts). The dealer idles and checks the hole card when the dealer plays. These names and the table and dealer coordinates were not tested in game; if a dictionary is missing the dealer just stands still. Turn them off with `Config.Dealers.Enabled = false`.
+- No splits, insurance, pair-plus or side bets.
+- Nothing has been tested in game.
+
+## Support
+- https://buymeacoffee.com/rexshack
+- https://rexshack.tebex.store
+
+
+## Dealers (v1.1.0)
+`Config.Dealers` (`Enabled`, `SpawnDistance`, `Model`, `ModelMale`) and a `dealer = { coords, heading }` entry per blackjack table in `Config.Tables`. Dealers are local peds created near the player, so they cost the server nothing. Blackjack tables bj3 and bj4 were added.

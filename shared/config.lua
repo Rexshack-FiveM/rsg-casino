@@ -1,0 +1,75 @@
+Config = {}
+
+-- Chips are an item in rsg-inventory (created automatically). One chip is worth Config.ChipValue dollars at the cage.
+Config.ChipItem = 'casino_chip'
+Config.ChipValue = 1
+Config.PayFrom = { 'cash', 'bank' } -- accounts tried, in order, when buying chips
+Config.MinBuy = 10
+Config.MaxBuy = 500000
+
+-- The house bankroll. Winnings are paid from it and losses go into it. A bet is refused when the house could not pay the
+-- best possible win, so the casino can run dry (staff can top it up with /casinofunds). It is stored in rsg_casino_state.
+Config.StartFunds = 250000 -- only used the first time the resource starts
+
+Config.Cooldown = 400 -- ms between bets and table actions per player
+Config.InteractDistance = 2.0 -- metres from a spot at which the target or prompt shows
+Config.TableDistance = 7.0 -- a seated player who walks further than this from the table is stood up
+Config.UseTarget = true -- rsg-target (hold the target key and click); falls back to marker + E when rsg-target is not running
+Config.TargetRadius = 1.4
+Config.OpenKey = 38
+Config.MarkerDistance = 6.0
+Config.Marker = { type = 29, size = 0.5, r = 45, g = 212, b = 191, a = 160 }
+Config.Blip = { sprite = 679, colour = 5, scale = 0.9, label = 'Diamond Casino' }
+
+-- The cage is where chips are bought and cashed out. The coordinates are inside the Diamond Casino main floor.
+Config.Cage = { coords = vector3(1110.20, 216.60, -49.45) }
+
+-- Slot machines: stand at one and use it. These coordinates are best guesses around the cage; check them in game.
+Config.Slots = {
+    vector3(1100.5, 230.6, -49.8), vector3(1102.6, 232.9, -49.8), vector3(1105.0, 235.0, -49.8),
+    vector3(1107.5, 236.2, -49.8), vector3(1110.4, 236.6, -49.8), vector3(1113.2, 236.0, -49.8),
+}
+Config.SlotBets = { 5, 10, 25, 50, 100 }
+Config.SlotCooldown = 2200 -- ms between spins (the reels animate for this long)
+-- Reel symbols and how often each appears on a reel (weight). Three of a kind pays Pay x the bet; two cherries pay TwoCherries x.
+Config.Reels = {
+    { id = 'cherry',  weight = 30, pay = 5 },
+    { id = 'lemon',   weight = 25, pay = 8 },
+    { id = 'bell',    weight = 18, pay = 15 },
+    { id = 'bar',     weight = 12, pay = 30 },
+    { id = 'seven',   weight = 7,  pay = 80 },
+    { id = 'diamond', weight = 3,  pay = 250 },
+}
+Config.TwoCherries = 2 -- with these values the slots return about 91.5% over time
+
+-- Shared tables. game is 'blackjack', 'roulette' or 'threecard'; seats is how many players fit; min and max are chips per bet
+-- (for roulette: per chip placed and in total per round). Coordinates are best guesses; check them in game.
+-- dealer = { coords, heading } puts a casino dealer behind the table (blackjack only; see Config.Dealers).
+Config.Tables = {
+    { id = 'bj1', game = 'blackjack', label = 'Blackjack 1', coords = vector3(1148.837, 269.747, -52.841), seats = 5, min = 10,  max = 2000,
+      dealer = { coords = vector3(1149.383, 269.192, -52.021), heading = 46.0 } },
+    { id = 'bj2', game = 'blackjack', label = 'Blackjack 2', coords = vector3(1151.84, 266.747, -52.841), seats = 5, min = 50,  max = 10000,
+      dealer = { coords = vector3(1151.28, 267.33, -51.84), heading = 222.2 } },
+    { id = 'bj3', game = 'blackjack', label = 'Blackjack 3', coords = vector3(1129.406, 262.358, -52.041), seats = 5, min = 25, max = 5000,
+      dealer = { coords = vector3(1128.862, 261.795, -51.036), heading = 315.0 } },
+    { id = 'bj4', game = 'blackjack', label = 'Blackjack 4', coords = vector3(1144.429, 247.335, -52.041), seats = 5, min = 100, max = 20000,
+      dealer = { coords = vector3(1143.859, 246.783, -51.035), heading = 313.0 } },
+    { id = 'rl1', game = 'roulette',  label = 'Roulette 1',  coords = vector3(1144.2, 268.3, -52.84), seats = 8, min = 5,   max = 5000 },
+    { id = 'rl2', game = 'roulette',  label = 'Roulette 2',  coords = vector3(1150.0, 262.3, -52.84), seats = 8, min = 25,  max = 20000 },
+    { id = 'tc1', game = 'threecard', label = 'Three Card Poker', coords = vector3(1132.4, 262.3, -52.04), seats = 5, min = 10, max = 2000 },
+}
+
+-- Dealer peds are created on the client of each player who comes near (they are not networked), so they cost the server nothing.
+-- They stand behind the table and play the casino dealer idle and card check animations. Set Enabled = false to turn them off.
+Config.Dealers = { Enabled = true, SpawnDistance = 50.0, Model = 'S_F_Y_Casino_01', ModelMale = 'S_M_Y_Casino_01' }
+
+-- Seconds.
+Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 7, Pause = 6, Dealer = 2 }
+
+-- Most the house could lose per chip bet; used to refuse bets the bankroll could not cover.
+Config.Exposure = { blackjack = 2, threecard = 7 } -- roulette is worked out per bet (35 on a number, 2 on dozens and columns, 1 otherwise)
+
+-- Discord log (rsg-core webhook channel "casino").
+Config.LogWin = 5000      -- log any result where a player wins or loses at least this many chips
+Config.LogAlert = 50000   -- results this big get the alert level
+Config.LogCage = 10000    -- log chip purchases and cash outs of at least this many chips

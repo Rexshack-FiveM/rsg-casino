@@ -1,0 +1,13 @@
+fx_version 'cerulean'
+game 'gta5'
+name 'rsg-casino'
+author 'RexShack'
+version '1.1.0'
+repository 'https://github.com/Rexshack-FiveM/rsg-casino'
+description 'RSG Diamond Casino for FiveM for GTA V Enhanced: chip cage, slots, shared blackjack, roulette and three card poker tables'
+shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua', 'shared/config.lua' }
+client_script 'client/main.lua'
+server_scripts { '@oxmysql/lib/MySQL.lua', 'server/main.lua', 'server/slots.lua', 'server/tables.lua' }
+ui_page 'html/index.html'
+files { 'html/*', 'locales/*.json' }
+dependencies { 'rsg-core', 'rsg-inventory', 'oxmysql' }
