@@ -1556,13 +1556,15 @@ end
 
 local function useWheel()
     if wheelBusy or not Config.Wheel.enabled then return end
-    if slim or isOpen then return end
+    if slim or isOpen then return notify(L('err_busy')) end
     local ped = PlayerPedId()
     if IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
     local obj = wheelEntity()
     if not obj then return notify(L('err_generic')) end
     wheelBusy = true
+    dbg('wheel: asking the server (a missing answer after 15 s means server/wheel.lua is not loaded: run refresh, then restart rsg-casino)')
     local r = Callback.await('wheelSpin')
+    dbg('wheel: answer', r and r.ok, r and r.err, r and r.seg)
     if not (r and r.ok) then
         wheelBusy = false
         if r and r.wait then return notify(L('wheel_wait', wheelClock(r.wait))) end
