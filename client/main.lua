@@ -590,7 +590,13 @@ local function rlSpin(d, v)
                     ForceEntityAiAndAnimationUpdate(ball)
                 else dbg('roulette clip missing:', clip) end
             end
-            runSeq(d, { 'no_more_bets', 'spin_wheel' })
+            -- as in the game, the wheel and the ball start when the dealer starts the spin clip (after no more bets)
+            local started = false
+            local waited0 = GetGameTimer()
+            runSeq(d, { 'no_more_bets', { clip = 'spin_wheel', before = function() started = true end } })
+            while not started and d.rlToken == token and GetGameTimer() - waited0 < 8000 do Wait(0) end
+            if d.rlToken ~= token then return end
+            remaining = remaining - (GetGameTimer() - waited0) / 1000.0
             local introWheel, introBall = GetAnimDuration(DICT_RLT, 'intro_wheel'), GetAnimDuration(DICT_RLT, 'intro_ball')
             local exitLen = math.max(GetAnimDuration(DICT_RLT, 'exit_' .. n .. '_ball'), GetAnimDuration(DICT_RLT, 'exit_' .. n .. '_wheel'))
             wheel('intro_wheel', false, true)
@@ -1013,6 +1019,7 @@ local function rlCamOff(s)
     s.cam = nil
 end
 
+local rlCursor -- below
 local RL_CELLS = {}
 for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
 
@@ -1037,6 +1044,8 @@ local function rlAim(s)
     local t = (o.z + 0.947 - cp.z) / dz
     local hx, hy = cp.x + dx * t - o.x, cp.y + dy * t - o.y
     local lx, ly = hx * ex.x + hy * ex.y, hx * ey.x + hy * ey.y
+    s.hit = { math.max(-0.1, math.min(1.1, lx)), math.max(-0.45, math.min(0.0, ly)) }
+    rlCursor(s)
     local best, bd = nil, 1e9
     for _, cell in ipairs(RL_CELLS) do
         local sx, sy = rlSpot(cell.key)
@@ -1060,29 +1069,36 @@ local function rlLabel(key)
     return L(key)
 end
 
-local function rlCursor(s)
+function rlCursor(s)
     local row = RL_ROWS[s.cr]
     local col = math.max(1, math.min(s.cc, #row))
     s.key = row[col]
     s.target = rlLabel(s.key)
-    -- the cursor is a see-through chip lying on that spot of the layout
+    -- the ghost chip (the one you would place) lies under the mouse, or on the spot of the target when the keys are used
     local cfg = tableConfig(s.v.id)
     local lx, ly = rlSpot(s.key)
+    if s.cam and s.hit then lx, ly = s.hit[1], s.hit[2] end
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947 + 0.004)
-    local x, y, z = o.x, o.y, o.z
-    if not s.ghost or not DoesEntityExist(s.ghost) then
-        local m = GetHashKey('vw_prop_chip_10_x1')
+    local name = chipModel(s.amounts[s.idx] or 1)
+    if s.ghost and (s.ghostName ~= name or not DoesEntityExist(s.ghost)) then
+        if DoesEntityExist(s.ghost) then DeleteEntity(s.ghost) end
+        s.ghost = nil
+    end
+    if not s.ghost then
+        local m = GetHashKey(name)
+        if not IsModelInCdimage(m) then dbg('ghost chip model not found:', name) return end
         RequestModel(m)
         local n = 0
         while not HasModelLoaded(m) and n < 50 do Wait(10) n = n + 1 end
         if HasModelLoaded(m) then
-            s.ghost = CreateObjectNoOffset(m, x, y, z, false, false, false)
+            s.ghost = CreateObjectNoOffset(m, o.x, o.y, o.z, false, false, false)
+            s.ghostName = name
             SetEntityCollision(s.ghost, false, false)
-            SetEntityAlpha(s.ghost, 130, false)
+            SetEntityAlpha(s.ghost, 150, false)
         end
     end
-    if s.ghost and DoesEntityExist(s.ghost) then SetEntityCoordsNoOffset(s.ghost, x, y, z, false, false, false) SetEntityHeading(s.ghost, h) end
+    if s.ghost and DoesEntityExist(s.ghost) then SetEntityCoordsNoOffset(s.ghost, o.x, o.y, o.z, false, false, false) SetEntityHeading(s.ghost, h) end
 end
 
 local function sendBar(s)
