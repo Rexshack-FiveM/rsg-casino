@@ -12,6 +12,62 @@ local STRIPS = { -- symbol on each of the 16 reel positions (22.5 degrees apart)
 }
 local OFFS = { vector3(-0.115, 0.047, 0.906), vector3(0.005, 0.047, 0.906), vector3(0.125, 0.047, 0.906) }
 
+local SEATS = { -- the game's own seat origins (x, y, z, heading) for its sit/spin animations
+    { 1100.4828, 230.4082, -50.8409, 45 },
+    { 1100.939, 231.0017, -50.8409, 60 },
+    { 1101.221, 231.6943, -50.8409, 75 },
+    { 1101.3228, 232.4321, -50.8409, 90 },
+    { 1101.2295, 233.1719, -50.8409, 105 },
+    { 1108.9385, 239.4797, -50.8409, -45 },
+    { 1109.5358, 239.0278, -50.8409, -30 },
+    { 1110.2292, 238.7428, -50.8409, -15 },
+    { 1110.9741, 238.642, -50.8409, 0 },
+    { 1111.7162, 238.7384, -50.8409, 15 },
+    { 1112.4067, 239.0216, -50.8409, 30 },
+    { 1112.9991, 239.4742, -50.8409, 45 },
+    { 1120.853, 233.1621, -50.8409, -105 },
+    { 1120.7528, 232.4272, -50.8409, -90 },
+    { 1120.8533, 231.6886, -50.8409, -75 },
+    { 1121.135, 230.9999, -50.8409, -60 },
+    { 1121.5918, 230.4106, -50.8409, -45 },
+    { 1104.5724, 229.4451, -50.8409, -36 },
+    { 1104.3022, 230.3183, -50.8409, -108 },
+    { 1105.0492, 230.845, -50.8409, 180 },
+    { 1105.7809, 230.2973, -50.8409, 108 },
+    { 1105.4862, 229.4322, -50.8409, 36 },
+    { 1108.0054, 233.9177, -50.8409, -36 },
+    { 1107.7354, 234.7909, -50.8409, -108 },
+    { 1108.4823, 235.3176, -50.8409, 180 },
+    { 1109.214, 234.7699, -50.8409, 108 },
+    { 1108.9193, 233.9048, -50.8409, 36 },
+    { 1113.6398, 233.6755, -50.8409, -36 },
+    { 1113.3696, 234.5486, -50.8409, -108 },
+    { 1114.1166, 235.0753, -50.8409, 180 },
+    { 1114.8484, 234.5277, -50.8409, 108 },
+    { 1114.5536, 233.6625, -50.8409, 36 },
+    { 1116.6624, 228.8896, -50.8409, -36 },
+    { 1116.3922, 229.7628, -50.8409, -108 },
+    { 1117.1392, 230.2895, -50.8409, 180 },
+    { 1117.871, 229.7419, -50.8409, 108 },
+    { 1117.5762, 228.8767, -50.8409, 36 },
+    { 1129.64, 250.451, -52.0409, 180 },
+    { 1130.3765, 250.3577, -52.0409, 165 },
+    { 1131.0624, 250.0776, -52.0409, 150 },
+    { 1131.6548, 249.6264, -52.0409, 135 },
+    { 1132.1093, 249.0355, -52.0409, 120 },
+    { 1132.3961, 248.3382, -52.0409, 105 },
+    { 1132.4922, 247.5984, -52.0409, 90 },
+    { 1133.9524, 256.1037, -52.0409, -45 },
+    { 1133.8274, 256.9098, -52.0409, -117 },
+    { 1134.556, 257.2778, -52.0409, 171 },
+    { 1135.1316, 256.699, -52.0409, 99 },
+    { 1134.759, 255.9734, -52.0409, 27 },
+    { 1138.1951, 251.8611, -52.0409, -45 },
+    { 1138.0703, 252.6677, -52.0409, -117 },
+    { 1138.7986, 253.0363, -52.0409, 171 },
+    { 1139.3722, 252.4563, -52.0409, 99 },
+    { 1138.9995, 251.7306, -52.0409, 27 },
+}
 local active
 local function loadModel(h)
     RequestModel(h)
@@ -40,8 +96,13 @@ local function findMachine(coords)
 end
 
 local function anim(s, clip, loop)
-    if not s.dict then return end
-    TaskPlayAnim(PlayerPedId(), s.dict, clip, 4.0, -4.0, -1, loop and 1 or 0, 0.0, false, false, false)
+    if not s.dict or not s.seat then return end
+    local ped = PlayerPedId()
+    if s.scene then NetworkStopSynchronisedScene(s.scene) end
+    local sc = CreateSynchronizedScene(s.seat[1], s.seat[2], s.seat[3], 0.0, 0.0, s.seat[4], 2)
+    SetSynchronizedSceneLooped(sc, loop and true or false)
+    TaskSynchronizedScene(ped, sc, s.dict, clip, 2.0, -1.5, 13, 16, 1000.0, 0)
+    s.scene = sc
 end
 
 local function text(str, x, y, scale)
@@ -73,7 +134,8 @@ local function cleanup(s)
     if s.movie then SetScaleformMovieAsNoLongerNeeded(s.movie) end
     if s.rt and IsNamedRendertargetRegistered(s.rtName) then ReleaseNamedRendertarget(s.rtName) end
     local ped = PlayerPedId()
-    ClearPedTasks(ped) FreezeEntityPosition(ped, false)
+    if s.scene then DisposeSynchronizedScene(s.scene) end
+    ClearPedTasks(ped)
     active = nil
 end
 
@@ -154,12 +216,14 @@ function NativeSlots.open(index)
     while not HasScaleformMovieLoaded(s.movie) and n < 300 do Wait(10) n = n + 1 end
     strip(s)
 
-    -- sit down in front of the machine
-    local p = GetOffsetFromEntityInWorldCoords(machine, 0.0, N.side, 0.0)
-    local _, gz = GetGroundZFor_3dCoord(p.x, p.y, p.z + 1.0, false)
-    SetEntityCoords(ped, p.x, p.y, gz or p.z - 1.0, false, false, false, false)
-    SetEntityHeading(ped, GetEntityHeading(machine) + (N.side > 0 and 180.0 or 0.0))
-    FreezeEntityPosition(ped, true)
+    -- sit down: the game's seat origin nearest to this machine, then its enter animation
+    local mc, best = GetEntityCoords(machine), 1e9
+    for _, v in ipairs(SEATS) do
+        local d = #(vector3(v[1], v[2], v[3]) - mc)
+        if d < best then best, s.seat = d, v end
+    end
+    anim(s, 'enter_left', false)
+    Wait(2500)
     anim(s, 'base_idle', true)
 
     CreateThread(function() -- display strip
@@ -205,6 +269,8 @@ function NativeSlots.open(index)
             end
             Wait(0)
         end
+        anim(s, 'exit_left', false)
+        Wait(2000)
         cleanup(s)
     end)
     return true
