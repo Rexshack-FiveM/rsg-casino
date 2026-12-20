@@ -420,8 +420,6 @@ function drawBar(d) {
       v.phase === 'bet' ? h('b', { class: 'sel', text: `${t('amount')}: ${num(d.amount)}` }) : null,
       mine.hand ? h('span', { text: t(mine.hand) }) : null,
       res),
-    // your cards are the real ones in your hand; the bar only shows them when those props could not be made
-    mine.cards && d.showCards ? h('div', { class: 'cards' }, mine.cards.map(cardEl)) : null,
     h('div', { class: 'barrow hints' }, hints))
   bar.hidden = false
   startCount(countEl, v.remaining)

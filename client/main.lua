@@ -233,9 +233,9 @@ local function reskinCards(d, key, texts)
     end
 end
 
--- The female dealer's clips (card clips too) start with female_, d.prefix.
-local function cardClipsExist(d, clip)
-    return loadDict(DICT_TC) and GetAnimDuration(DICT_TC, d.prefix .. clip .. '_card_a') > 0.0
+-- The dealer's own clips start with female_ for the female dealer, the card prop clips do not (checked in the game's script).
+local function cardClipsExist(clip)
+    return loadDict(DICT_TC) and GetAnimDuration(DICT_TC, clip .. '_card_a') > 0.0
 end
 
 -- Cards stay where the finished clip left them: read the pose before the scene ends, put it back after.
@@ -276,9 +276,9 @@ local function playScene(d, clip, loop, cards)
                 d.active = {}
                 for i, key in ipairs(CARD_KEYS) do
                     local p = cards[i]
-                    if p and p.obj and DoesEntityExist(p.obj) and GetAnimDuration(dict, name .. '_card_' .. key) > 0.0 then
+                    if p and p.obj and DoesEntityExist(p.obj) and GetAnimDuration(dict, clip .. '_card_' .. key) > 0.0 then
                         FreezeEntityPosition(p.obj, false)
-                        PlaySynchronizedEntityAnim(p.obj, d.scene, name .. '_card_' .. key, dict, 1000.0, -1000.0, 0, 1148846080)
+                        PlaySynchronizedEntityAnim(p.obj, d.scene, clip .. '_card_' .. key, dict, 1000.0, -1000.0, 0, 1148846080)
                         d.active[#d.active + 1] = p
                     end
                 end
@@ -302,7 +302,7 @@ local function runSeq(d, steps)
             if type(step) == 'string' then step = { clip = step } end
             if step.before then step.before() end
             local set
-            if step.key and cardClipsExist(d, step.clip) then set = ensureCards(d, step.key, step.texts) end
+            if step.key and cardClipsExist(step.clip) then set = ensureCards(d, step.key, step.texts) end
             local len = playScene(d, step.clip, false, set)
             total = total + len
             if len > 0.0 then Wait(math.floor(math.min(len, 10.0) * 1000)) end
@@ -589,7 +589,7 @@ local function tableConfig(id)
 end
 
 local function sendBar(s)
-    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], showCards = not s.props })
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx] })
 end
 
 local function slimKeys(s)
