@@ -132,3 +132,6 @@ kbd { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--dim); backgr
 #bar .card { width: 36px; height: 50px; font-size: 13px; }
 #bar .res.good::before { content: '\2713 '; }
 #bar .res.badres::before { content: '\2717 '; }
+
+#aim[hidden] { display: none; }
+#aim { position: fixed; inset: 0; cursor: crosshair; background: transparent; }

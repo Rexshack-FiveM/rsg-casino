@@ -498,7 +498,7 @@ for col = 1, 12 do
     RL_ROWS[3][#RL_ROWS[3] + 1] = 'n:' .. (col * 3 - 2)
 end
 RL_ROWS[1][#RL_ROWS[1] + 1], RL_ROWS[2][#RL_ROWS[2] + 1], RL_ROWS[3][#RL_ROWS[3] + 1] = 'c3', 'c2', 'c1'
-local RL_ROW_Y = { 0.3555, 0.2725, 0.1895 } -- the three number rows (far to near), local y
+local RL_ROW_Y = { 0.563, 0.397, 0.231 } -- the three number rows (far to near), local y
 
 -- Where the chips of a bet lie: table-local x (along the columns) and y, from the game's layout maths (cells of 0.0813 x 0.083, base
 -- offset -0.097, -0.42, height 0.947). The order of the three number rows is the one thing taken on faith: check it in game.
@@ -507,7 +507,7 @@ local function rlSpot(key)
     local n = key:match('^n:(%d+)$')
     if n then
         n = tonumber(n)
-        if n == 0 then x, y = -0.07, 0.2725
+        if n == 0 then x, y = -0.07, 0.2725 -- the single zero lies on the 0 pocket (the 00 pocket is never used)
         else x, y = (math.ceil(n / 3) - 1) * 0.081287 + 0.0406, RL_ROW_Y[3 - (n - 1) % 3] end
     elseif key:match('^c%d$') then x, y = 1.0157, RL_ROW_Y[4 - tonumber(key:sub(2))]
     elseif key:match('^d%d$') then x, y = (tonumber(key:sub(2)) - 1) * 0.325 + 0.1626, 0.111
@@ -986,7 +986,15 @@ end
 -- camera, cut with the table top, and the closest spot of the layout becomes the target.
 -- The layout camera looks straight down at the layout and is moved until the layout (with a margin) just fills the screen width. This
 -- does not depend on how the game counts the field of view: the fit measures where the layout really lands on the screen.
-local RL_VIEW = { x0 = -0.2, x1 = 1.2, cx = 0.5, cy = 0.2 } -- layout coordinates (from its corner at -0.097/-0.42 on the table)
+local RL_VIEW = { x0 = -0.2, x1 = 1.2, cx = 0.5, cy = 0.31 } -- layout coordinates (from its corner at -0.097/-0.42 on the table)
+
+-- The mouse comes from a transparent NUI page that has the focus (and keeps the game's keys going, so push to talk and the seat keys work):
+-- the page reports the mouse position, clicks and the wheel. The game's own cursor controls did not follow the mouse here.
+local function rlFocus(on)
+    SetNuiFocus(on, on)
+    SetNuiFocusKeepInput(on)
+    SendNUIMessage({ action = 'aim', on = on })
+end
 
 local function rlCamOn(s)
     if s.cam or s.camOff then return end
@@ -1002,7 +1010,8 @@ local function rlCamOn(s)
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 700, true, false)
     s.cam = cam
-    s.mx, s.my = nil, nil
+    s.cx, s.cy = 0.5, 0.5
+    rlFocus(true)
     CreateThread(function()
         Wait(800)
         for _ = 1, 12 do
@@ -1033,6 +1042,7 @@ local function rlCamOff(s)
     SetCamActive(s.cam, false)
     DestroyCam(s.cam, false)
     s.cam = nil
+    rlFocus(false)
 end
 
 local rlCursor -- below
@@ -1041,7 +1051,7 @@ for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n
 
 -- Moves the target to the bet closest to the mouse on the screen (the engine projects every bet; the mouse is controls 239/240, as in the game).
 local function rlAim(s)
-    local nx, ny = GetDisabledControlNormal(0, 239), GetDisabledControlNormal(0, 240)
+    local nx, ny = s.cx or 0.5, s.cy or 0.5
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local w, hh = GetActiveScreenResolution()
@@ -1120,13 +1130,46 @@ local function sendBar(s)
     SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], target = s.rl and s.target or nil, cam = s.cam ~= nil })
 end
 
+local function rlPlace(s)
+    if not s or not s.rl or s.v.phase ~= 'bet' or s.placing then return end
+    s.placing = true
+    CreateThread(function()
+        local amt = s.amounts[s.idx]
+        local r = Callback.await('bet', s.key, amt)
+        if r and r.ok then
+            seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (amt >= s.v.min * 10 and 'HIGH' or amt >= s.v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } })
+        else notify(L(r and r.err or 'err_generic')) end
+        s.placing = false
+    end)
+end
+
+RegisterNUICallback('aim', function(d, cb)
+    local s = slim
+    if s and s.cam and type(d) == 'table' then
+        s.cx, s.cy = math.max(0.0, math.min(1.0, tonumber(d.x) or 0.5)), math.max(0.0, math.min(1.0, tonumber(d.y) or 0.5))
+    end
+    cb({})
+end)
+RegisterNUICallback('aimClick', function(_, cb)
+    local s = slim
+    if s and s.cam then rlAim(s) sendBar(s) rlPlace(s) end
+    cb({})
+end)
+RegisterNUICallback('aimWheel', function(d, cb)
+    local s = slim
+    if s and s.rl and s.v.phase == 'bet' and type(d) == 'table' then
+        s.idx = (tonumber(d.dir) or 0) < 0 and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
+        sendBar(s)
+    end
+    cb({})
+end)
+
 local function slimKeys(s)
     CreateThread(function()
         local busy = false
         local function run(fn) if busy then return end busy = true CreateThread(function() fn() busy = false end) end
         while slim == s do
             DisableAllControlActions(0)
-            if s.cam then SetMouseCursorThisFrame() end -- the mouse arrow is drawn while the layout camera is on
             for _, c in ipairs(KEEP) do EnableControlAction(0, c, true) end
             for _, c in pairs(KEY) do EnableControlAction(0, c, true) end
             if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end
@@ -1145,17 +1188,6 @@ local function slimKeys(s)
             elseif s.rl and IsControlJustPressed(0, KEY.double) then
                 s.camOff = s.cam ~= nil
                 if s.camOff then rlCamOff(s) elseif v.phase == 'bet' then rlCamOn(s) end
-                sendBar(s)
-            elseif s.rl and v.phase == 'bet' and s.cam and (IsDisabledControlJustPressed(0, 24) or IsDisabledControlJustPressed(0, 237)) then
-                rlAim(s)
-                sendBar(s)
-                run(function()
-                    local amt = s.amounts[s.idx]
-                    local r = Callback.await('bet', s.key, amt)
-                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (amt >= v.min * 10 and 'HIGH' or amt >= v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } }) else notify(L(r and r.err or 'err_generic')) end
-                end)
-            elseif s.rl and v.phase == 'bet' and (IsDisabledControlJustPressed(0, 241) or IsDisabledControlJustPressed(0, 242)) then
-                s.idx = IsDisabledControlJustPressed(0, 241) and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
                 sendBar(s)
             elseif s.rl and v.phase == 'bet' and s.cam and rlAim(s) then
                 sendBar(s)

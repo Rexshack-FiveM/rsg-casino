@@ -449,9 +449,21 @@ window.addEventListener('message', e => {
     if (d.mode === 'cage') { S.cash = d.cage.cash; S.bank = d.cage.bank; S.chips = d.cage.chips; S.max = d.cage.max; S.tab = 'buy'; drawCage() }
     else if (d.mode === 'slots') drawSlots(d.slot)
     else if (d.mode === 'table') drawTable(d.table, true)
-  } else if (d.action === 'bar') drawBar(d)
+  } else if (d.action === 'aim') aim.hidden = !d.on
+  else if (d.action === 'bar') drawBar(d)
   else if (d.action === 'table' && S.mode === 'table') drawTable(d.table)
-  else if (d.action === 'hide') { stopTimer(); root.hidden = true; root.replaceChildren(); bar.hidden = true; bar.replaceChildren(); S.mode = null }
+  else if (d.action === 'hide') { aim.hidden = true; stopTimer(); root.hidden = true; root.replaceChildren(); bar.hidden = true; bar.replaceChildren(); S.mode = null }
 })
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !root.hidden) post('close') })
+
+/* the layout camera of roulette: this page has the focus (the game's keys keep working) and reports the mouse */
+const aim = document.getElementById('aim')
+let aimPending = null
+aim.addEventListener('mousemove', e => {
+  const first = aimPending === null
+  aimPending = { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }
+  if (first) requestAnimationFrame(() => { const p = aimPending; aimPending = null; post('aim', p) })
+})
+aim.addEventListener('mousedown', e => { if (e.button === 0) post('aimClick') })
+aim.addEventListener('wheel', e => { e.preventDefault(); post('aimWheel', { dir: e.deltaY }) }, { passive: false })
