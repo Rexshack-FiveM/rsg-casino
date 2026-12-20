@@ -988,16 +988,17 @@ local function rlCamOn(s)
     if s.cam or s.camOff then return end
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    -- above the layout, on the side of the outside bets, so the numbers read left to right with the zero on the left
-    local ctr = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -0.2215, 0.947)
-    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -0.85, 0.947 + 1.0)
+    -- straight above the layout: the table top is parallel to the screen, so the screen maps onto the layout in a straight line.
+    -- Screen right is the layout's x (the numbers run left to right, zero on the left), screen up is its y (outside bets at the bottom).
+    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.42, -0.2215, 0.947 + 1.0)
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
     SetCamCoord(cam, pos.x, pos.y, pos.z)
-    PointCamAtCoord(cam, ctr.x, ctr.y, ctr.z)
+    SetCamRot(cam, -90.0, 0.0, h, 2)
     SetCamFov(50.0)
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 700, true, false)
     s.cam = cam
+    s.cx, s.cy, s.mx, s.my = 0.5, 0.5, nil, nil
 end
 
 local function rlCamOff(s)
@@ -1030,19 +1031,33 @@ end
 local function rlAim(s)
     local nx, ny = s.cx or 0.5, s.cy or 0.5
     if nx == s.mx and ny == s.my then return false end
-    s.mx, s.my = nx, ny
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    local w, hh = GetActiveScreenResolution()
-    local best, bd = nil, 1e9
-    for _, cell in ipairs(RL_CELLS) do
-        local lx, ly = rlSpot(cell.key)
+    -- the screen position of the layout's origin and of one unit along its x and y: the view is straight down, so this is exact
+    local function scr(lx, ly)
         local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947)
         local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
-        if on then
-            local dd = ((sx - nx) * w / hh) ^ 2 + (sy - ny) ^ 2
-            if dd < bd then best, bd = cell, dd end
-        end
+        return on, sx, sy
+    end
+    local on0, x0, y0 = scr(0.0, 0.0)
+    local on1, x1, y1 = scr(1.0, 0.0)
+    local on2, x2, y2 = scr(0.0, 1.0)
+    if not (on0 and on1 and on2) then return false end -- the camera is still moving in
+    s.mx, s.my = nx, ny
+    local ax, ay, bx, by = x1 - x0, y1 - y0, x2 - x0, y2 - y0
+    local det = ax * by - ay * bx
+    if math.abs(det) < 1e-9 then return false end
+    local dx, dy = nx - x0, ny - y0
+    local lx, ly = (dx * by - dy * bx) / det, (ay * dx - ax * dy) / det
+    local best, bd = nil, 1e9
+    for _, cell in ipairs(RL_CELLS) do
+        local sx, sy = rlSpot(cell.key)
+        local dd = (sx - lx) ^ 2 + (sy - ly) ^ 2
+        if dd < bd then best, bd = cell, dd end
+    end
+    if Config.Debug and GetGameTimer() > (s.dbgAt or 0) then
+        s.dbgAt = GetGameTimer() + 1000
+        print(('[rsg-casino] aim: cursor %.2f/%.2f -> layout %.3f/%.3f -> %s'):format(nx, ny, lx, ly, best and best.key or '?'))
     end
     s.hit = nil
     if best and (best.r ~= s.cr or best.c ~= s.cc) then s.cr, s.cc = best.r, best.c return true end
