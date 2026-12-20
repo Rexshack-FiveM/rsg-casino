@@ -131,5 +131,11 @@
   "horse_pick": "Choisissez d'abord un cheval (1-6)",
   "horse_status": "%s  |  cote %s  |  mise %s  |  gain %s",
   "horse_status_none": "Choisissez un cheval (1-6 ou clic)  |  mise %s",
-  "horse_status_run": "La course est lancée..."
+  "horse_status_run": "La course est lancée...",
+  "slot_native_ready": "Appuyez sur Entrée pour lancer",
+  "slot_native_bet": "Mise",
+  "slot_native_chips": "Jetons",
+  "slot_native_keys": "Haut/Bas ou molette : mise   Entrée : lancer   Retour : quitter",
+  "slot_native_win": "Vous avez gagné %s jetons",
+  "slot_native_lose": "Perdu"
 }

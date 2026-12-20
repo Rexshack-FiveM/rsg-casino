@@ -131,5 +131,11 @@
   "horse_pick": "Najpierw wybierz konia (1-6)",
   "horse_status": "%s  |  kurs %s  |  zakład %s  |  wygrana %s",
   "horse_status_none": "Wybierz konia (1-6 lub klik)  |  zakład %s",
-  "horse_status_run": "Wyścig trwa..."
+  "horse_status_run": "Wyścig trwa...",
+  "slot_native_ready": "Naciśnij Enter, aby zakręcić",
+  "slot_native_bet": "Stawka",
+  "slot_native_chips": "Żetony",
+  "slot_native_keys": "Góra/Dół lub kółko: stawka   Enter: kręć   Backspace: wyjdź",
+  "slot_native_win": "Wygrana: %s żetonów",
+  "slot_native_lose": "Brak wygranej"
 }

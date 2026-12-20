@@ -2162,7 +2162,7 @@ if Config.Horse and Config.Horse.enabled then
     end
 end
 for i, c in ipairs(Config.Slots) do
-    spots[#spots + 1] = { coords = c, label = 'target_slots', icon = 'fa-solid fa-dice', run = function() openSlots(i) end, name = 'slot' .. i }
+    spots[#spots + 1] = { coords = c, label = 'target_slots', icon = 'fa-solid fa-dice', run = function() if NativeSlots and NativeSlots.open(i) then return end openSlots(i) end, name = 'slot' .. i }
 end
 for _, t in ipairs(Config.Tables) do
     spots[#spots + 1] = { coords = t.coords, label = 'target_' .. t.game, icon = 'fa-solid fa-diamond', run = function() openTable(t.id) end, name = 'table_' .. t.id }

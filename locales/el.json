@@ -131,5 +131,11 @@
   "horse_pick": "Διαλέξτε πρώτα άλογο (1-6)",
   "horse_status": "%s  |  απόδοση %s  |  στοίχημα %s  |  κέρδος %s",
   "horse_status_none": "Διαλέξτε άλογο (1-6 ή κλικ)  |  στοίχημα %s",
-  "horse_status_run": "Ο αγώνας ξεκίνησε..."
+  "horse_status_run": "Ο αγώνας ξεκίνησε...",
+  "slot_native_ready": "Πατήστε Enter για περιστροφή",
+  "slot_native_bet": "Ποντάρισμα",
+  "slot_native_chips": "Μάρκες",
+  "slot_native_keys": "Πάνω/Κάτω ή ροδέλα: ποντάρισμα   Enter: περιστροφή   Backspace: έξοδος",
+  "slot_native_win": "Κερδίσατε %s μάρκες",
+  "slot_native_lose": "Καμία νίκη"
 }

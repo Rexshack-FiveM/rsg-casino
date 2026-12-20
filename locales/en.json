@@ -131,5 +131,11 @@
   "horse_pick": "Pick a horse first (1-6)",
   "horse_status": "%s  |  odds %s  |  bet %s  |  payout %s",
   "horse_status_none": "Pick a horse (1-6 or click)  |  bet %s",
-  "horse_status_run": "The race is on..."
+  "horse_status_run": "The race is on...",
+  "slot_native_ready": "Press Enter to spin",
+  "slot_native_bet": "Bet",
+  "slot_native_chips": "Chips",
+  "slot_native_keys": "Up/Down or wheel: bet   Enter: spin   Backspace: leave",
+  "slot_native_win": "You won %s chips",
+  "slot_native_lose": "No win"
 }

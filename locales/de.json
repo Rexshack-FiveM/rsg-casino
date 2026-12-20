@@ -131,5 +131,11 @@
   "horse_pick": "Wähle zuerst ein Pferd (1-6)",
   "horse_status": "%s  |  Quote %s  |  Einsatz %s  |  Gewinn %s",
   "horse_status_none": "Wähle ein Pferd (1-6 oder Klick)  |  Einsatz %s",
-  "horse_status_run": "Das Rennen läuft..."
+  "horse_status_run": "Das Rennen läuft...",
+  "slot_native_ready": "Enter zum Drehen",
+  "slot_native_bet": "Einsatz",
+  "slot_native_chips": "Chips",
+  "slot_native_keys": "Hoch/Runter oder Rad: Einsatz   Enter: drehen   Rücktaste: gehen",
+  "slot_native_win": "Du hast %s Chips gewonnen",
+  "slot_native_lose": "Kein Gewinn"
 }

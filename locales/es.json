@@ -131,5 +131,11 @@
   "horse_pick": "Elige primero un caballo (1-6)",
   "horse_status": "%s  |  cuota %s  |  apuesta %s  |  premio %s",
   "horse_status_none": "Elige un caballo (1-6 o clic)  |  apuesta %s",
-  "horse_status_run": "La carrera está en marcha..."
+  "horse_status_run": "La carrera está en marcha...",
+  "slot_native_ready": "Pulsa Enter para girar",
+  "slot_native_bet": "Apuesta",
+  "slot_native_chips": "Fichas",
+  "slot_native_keys": "Arriba/Abajo o rueda: apuesta   Enter: girar   Retroceso: salir",
+  "slot_native_win": "Has ganado %s fichas",
+  "slot_native_lose": "Sin premio"
 }

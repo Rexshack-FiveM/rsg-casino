@@ -131,5 +131,11 @@
   "horse_pick": "Kies eerst een paard (1-6)",
   "horse_status": "%s  |  odds %s  |  inzet %s  |  uitbetaling %s",
   "horse_status_none": "Kies een paard (1-6 of klik)  |  inzet %s",
-  "horse_status_run": "De race is bezig..."
+  "horse_status_run": "De race is bezig...",
+  "slot_native_ready": "Druk op Enter om te draaien",
+  "slot_native_bet": "Inzet",
+  "slot_native_chips": "Fiches",
+  "slot_native_keys": "Omhoog/Omlaag of wiel: inzet   Enter: draaien   Backspace: weggaan",
+  "slot_native_win": "Je won %s fiches",
+  "slot_native_lose": "Niet gewonnen"
 }

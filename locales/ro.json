@@ -131,5 +131,11 @@
   "horse_pick": "Alege mai întâi un cal (1-6)",
   "horse_status": "%s  |  cotă %s  |  miză %s  |  câștig %s",
   "horse_status_none": "Alege un cal (1-6 sau click)  |  miza %s",
-  "horse_status_run": "Cursa e în desfășurare..."
+  "horse_status_run": "Cursa e în desfășurare...",
+  "slot_native_ready": "Apasă Enter pentru a roti",
+  "slot_native_bet": "Pariu",
+  "slot_native_chips": "Jetoane",
+  "slot_native_keys": "Sus/Jos sau rotiță: pariu   Enter: rotește   Backspace: ieși",
+  "slot_native_win": "Ai câștigat %s jetoane",
+  "slot_native_lose": "Fără câștig"
 }

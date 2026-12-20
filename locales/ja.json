@@ -131,5 +131,11 @@
   "horse_pick": "先に馬を選んでください（1-6）",
   "horse_status": "%s  |  オッズ %s  |  ベット %s  |  配当 %s",
   "horse_status_none": "馬を選んでください（1-6 またはクリック）  |  ベット %s",
-  "horse_status_run": "レース中..."
+  "horse_status_run": "レース中...",
+  "slot_native_ready": "Enterキーで回す",
+  "slot_native_bet": "ベット",
+  "slot_native_chips": "チップ",
+  "slot_native_keys": "上下またはホイール：ベット   Enter：回す   Backspace：離れる",
+  "slot_native_win": "%s チップ獲得",
+  "slot_native_lose": "はずれ"
 }
