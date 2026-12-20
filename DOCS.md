@@ -93,3 +93,13 @@ The bar no longer shows your cards. After the dealer has dealt, your own three c
 - The bar shows your cards again, but only as a fallback when none of your three card props could be animated (so you can always play). When the props work, the bar shows no cards.
 - Each card tries the casino model `vw_prop_cas_card_<suit>_<rank>` first and then the older `vw_prop_vw_<suit>_char_<rank>` set.
 - `Config.Debug` (default true while poker is tested) prints to the F8 console: card models not found, card props not created, and how many of your 3 props a clip animated. Turn it off once poker works.
+
+### v1.6.4 round timing
+The native dealer's clips take far longer than the old 2 second show, so the round moved on while the dealer was still working. Three card poker now has a `deal` phase (nobody can act, the bar says "Dealing the cards") of `PokerDealBase + PokerDealSeat x players` seconds before the `Decision` countdown starts, and the show lasts `PokerRevealBase + PokerRevealSeat x players` seconds. The values are in `Config.Timing` (defaults 8 + 4 per player, and 4 + 4 per player). With `Config.Debug` the console prints `deal: the dealer needs X s, the server gives Y s` (and the same for `reveal`): set the config so Y is a little above X. The real clip lengths were not known, so the defaults are guesses.
+
+## Chips on the poker table (v1.7.0)
+The real chip props now lie on the table, placed like the game does it. Each chair has a spot for the ante (and, in the game, pair plus and the play bet), given as an offset from the table origin and heading plus a turn, taken from the decompiled script. Our ante chips show from the moment the bet is placed, and a second stack for the play bet appears when a player plays (the play bet equals the ante). The chips of a player who lost or folded are taken at the result.
+- Model: a single chip `vw_prop_chip_<10|50|100|500|1k|5k|10k>dollar_x1` when the amount is exactly a denomination, otherwise a stack `..._st` of the next lower denomination. Heights are 0.95 for single chips and about 0.91 for stacks (the game uses 0.896 to 0.95 by amount), so stacks can float or sink by about a centimetre.
+- Chips are local props made on the clients of the players seated at the table, who receive the table state. Someone just walking past does not see them. They are removed when you leave, the round resets and the resource stops.
+- Not done: the chip placing sound, the chair animation for the amount (`bet_ante_large`), and pair plus (the casino has no pair plus bet).
+- Not tested in game.

@@ -94,5 +94,6 @@
   "key_clear": "ベットを戻す",
   "key_play": "プレイ（レイズ）",
   "key_fold": "フォールド",
-  "key_leave": "席を立つ"
+  "key_leave": "席を立つ",
+  "ph_deal": "カードを配っています"
 }

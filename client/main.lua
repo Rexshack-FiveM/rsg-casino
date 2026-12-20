@@ -5,6 +5,7 @@ local blip
 local dealerReact -- defined with the dealers below, called from the table event
 local slim -- the seated three card poker session (nil when not seated), see the seated play section
 local slimOpen, slimUpdate, slimClose
+local updateChips, clearChips -- the chip props on the poker table, see the chips section
 
 local function notify(msg) exports['rsg-core']:Notify(msg) end
 
@@ -34,6 +35,7 @@ local function close()
     if not isOpen or closing then return end
     closing = true
     if mode == 'table' then Callback.await('leave') end
+    clearChips(tableId)
     mode, slotIndex, tableId = nil, nil, nil
     slimClose()
     hide()
@@ -93,6 +95,7 @@ end
 RegisterNetEvent('rsg-casino:client:table', function(v)
     if mode ~= 'table' then return end
     if not v then
+        clearChips(tableId)
         mode, tableId = nil, nil
         slimClose()
         hide()
@@ -100,6 +103,7 @@ RegisterNetEvent('rsg-casino:client:table', function(v)
         return
     end
     dealerReact(v)
+    updateChips(v)
     if slim then slimUpdate(v) else SendNUIMessage({ action = 'table', table = v }) end
 end)
 
@@ -292,6 +296,7 @@ local function runSeq(d, steps)
     local token = d.token
     d.playing = true
     CreateThread(function()
+        local total = 0.0
         for _, step in ipairs(steps) do
             if d.token ~= token or not DoesEntityExist(d.ped) then return end
             if type(step) == 'string' then step = { clip = step } end
@@ -299,8 +304,10 @@ local function runSeq(d, steps)
             local set
             if step.key and cardClipsExist(d, step.clip) then set = ensureCards(d, step.key, step.texts) end
             local len = playScene(d, step.clip, false, set)
-            if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
+            total = total + len
+            if len > 0.0 then Wait(math.floor(math.min(len, 10.0) * 1000)) end
         end
+        if steps.label then dbg(('%s: the dealer needs %.1f s, the server gives %s s'):format(steps.label, total, tostring(steps.allowed))) end
         if d.token == token then d.playing = false end
         if d.token == token and DoesEntityExist(d.ped) then playScene(d, 'idle', true) end
     end)
@@ -390,7 +397,7 @@ function dealerReact(v)
             clearCards(d)
             runSeq(d, { { clip = 'deck_shuffle', key = 'deck' } })
             say(d, 'MINIGAME_DEALER_PLACE_BET')
-        elseif v.phase == 'decide' and previous ~= 'decide' then
+        elseif v.phase == 'deal' then
             local steps = { { clip = 'deck_pick_up', key = 'deck' } }
             for _, row in ipairs(v.seats or {}) do
                 if row.slot and row.slot <= 4 and row.bet > 0 then
@@ -399,6 +406,7 @@ function dealerReact(v)
             end
             steps[#steps + 1] = { clip = 'deck_deal_self', key = 'self' }
             steps[#steps + 1] = { clip = 'deck_put_down', key = 'deck' }
+            steps.label, steps.allowed = 'deal', v.remaining
             runSeq(d, steps)
             say(d, 'MINIGAME_DEALER_CLOSED_BETS')
         elseif v.phase == 'show' then
@@ -411,6 +419,7 @@ function dealerReact(v)
                         before = function() reskinCards(d, 'p' .. i, row.cards) end }
                 end
             end
+            steps.label, steps.allowed = 'reveal', v.remaining
             runSeq(d, steps)
         elseif v.phase == 'result' then
             local won, lost = false, false
@@ -425,6 +434,83 @@ function dealerReact(v)
             local me = myRow(v)
             if me and me.result == 'win' then sound('DLC_VW_WIN_CHIPS') end
         end
+    end
+end
+
+---------------------------------------------------------------- chip props (three card poker)
+-- The game puts the real chip props on the table in front of each chair: ante, pair plus and play bet each have a spot (offsets from the
+-- table origin and heading, and a turn, read from the decompiled script). The chip model follows the amount: a single chip when it is
+-- exactly a denomination, a stack of the next lower denomination otherwise. Chips are local props, made for the players seated at the table.
+local CHIP_AT = { -- [chair][bet 1 ante, 2 pair plus, 3 play] = { x, y }
+    { { 0.59535, 0.200875 }, { 0.51655, 0.2268 }, { 0.689125, 0.171575 } },
+    { { 0.247825, -0.123625 }, { 0.2163, -0.04745 }, { 0.2869, -0.211925 } },
+    { { -0.2804, -0.109775 }, { -0.2552, -0.031225 }, { -0.30935, -0.205675 } },
+    { { -0.606975, 0.249675 }, { -0.529875, 0.281425 }, { -0.69795, 0.211525 } },
+}
+local CHIP_YAW = { { 66.96, 66.96, 64.08 }, { 21.24, 15.48, 20.16 }, { -21.6, -25.56, -21.96 }, { -71.64, -70.2, -68.4 } }
+local CHIP_DENOM = { { 10000, '10kdollar' }, { 5000, '5kdollar' }, { 1000, '1kdollar' }, { 500, '500dollar' }, { 100, '100dollar' }, { 50, '50dollar' }, { 10, '10dollar' } }
+local chips = {} -- [table id] = { ['chair:bet'] = { amount, obj } }
+
+local function chipModel(amount)
+    for _, d in ipairs(CHIP_DENOM) do
+        if amount >= d[1] then
+            local exact = amount == d[1]
+            return ('vw_prop_chip_%s_%s'):format(d[2], exact and 'x1' or 'st'), exact
+        end
+    end
+    return 'vw_prop_chip_10dollar_x1', true
+end
+
+local function setChip(id, cfg, chair, kind, amount)
+    local set = chips[id]
+    if not set then set = {} chips[id] = set end
+    local key = chair .. ':' .. kind
+    local cur = set[key]
+    amount = amount or 0
+    if cur and cur.amount == amount then return end
+    if cur and cur.obj and DoesEntityExist(cur.obj) then DeleteEntity(cur.obj) end
+    set[key] = nil
+    if amount <= 0 or not CHIP_AT[chair] then return end
+    local entry = { amount = amount }
+    set[key] = entry
+    CreateThread(function()
+        local name, exact = chipModel(amount)
+        local o, heading = cfg.scene.coords, cfg.scene.heading + 0.0
+        local at = CHIP_AT[chair][kind]
+        local z = exact and 0.95 or 0.91 -- the game uses a height per amount (0.896 to 0.95)
+        if kind == 3 and exact then z = z + 0.004 end
+        local pos = GetOffsetFromCoordAndHeadingInWorldCoords(o.x, o.y, o.z, heading, at[1], at[2], z)
+        local obj = spawnCard({ name }, pos.x, pos.y, pos.z, { x = 0.0, y = 0.0, z = heading + CHIP_YAW[chair][kind] })
+        if not obj then dbg('chip model not found:', name) return end
+        if set[key] ~= entry then DeleteEntity(obj) return end -- replaced while the model loaded
+        FreezeEntityPosition(obj, true)
+        entry.obj = obj
+    end)
+end
+
+function clearChips(id)
+    local set = id and chips[id]
+    if not set then return end
+    for _, e in pairs(set) do if e.obj and DoesEntityExist(e.obj) then DeleteEntity(e.obj) end end
+    chips[id] = nil
+end
+
+function updateChips(v)
+    if v.game ~= 'threecard' then return end
+    local cfg = tableCfg[v.id]
+    if not cfg or not cfg.scene then return end
+    local here = {}
+    for _, row in ipairs(v.seats or {}) do
+        local chair = row.slot
+        if chair and chair <= 4 then
+            here[chair] = true
+            local gone = v.phase == 'result' and (row.result == 'lose' or row.result == 'fold') -- the dealer takes those chips
+            setChip(v.id, cfg, chair, 1, (not gone) and row.bet or 0)
+            setChip(v.id, cfg, chair, 3, (not gone and row.play) and row.bet or 0)
+        end
+    end
+    for key, e in pairs(chips[v.id] or {}) do
+        if not here[tonumber(key:match('^(%d+):'))] then setChip(v.id, cfg, tonumber(key:match('^(%d+):')), tonumber(key:match(':(%d+)$')), 0) end
     end
 end
 
@@ -490,7 +576,7 @@ local function seatSeq(s, steps)
             for _, st in ipairs(steps) do
                 if s.token ~= token or slim ~= s then return end
                 local len = seatScene(s, st[1], st[2], false, st[3] and ownCards(s))
-                if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
+                if len > 0.0 then Wait(math.floor(math.min(len, 10.0) * 1000)) end
             end
             if s.token == token and slim == s then seatScene(s, DICT_SEAT, 'idle_cardgames', true) end
         end)
@@ -690,5 +776,6 @@ AddEventHandler('onResourceStop', function(res)
     if isOpen then SetNuiFocusKeepInput(false) SetNuiFocus(false, false) end
     if blip and DoesBlipExist(blip) then RemoveBlip(blip) end
     for id in pairs(dealers) do removeDealer(id) end
+    for id in pairs(chips) do clearChips(id) end
     if slim then slim = nil ClearPedTasks(PlayerPedId()) end
 end)

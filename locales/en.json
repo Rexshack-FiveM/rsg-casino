@@ -94,5 +94,6 @@
   "key_clear": "Take bet back",
   "key_play": "Play (raise)",
   "key_fold": "Fold",
-  "key_leave": "Stand up"
+  "key_leave": "Stand up",
+  "ph_deal": "Dealing the cards"
 }

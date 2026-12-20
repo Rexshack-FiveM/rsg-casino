@@ -323,6 +323,10 @@ local function tcRound(t)
     local deck = shuffled()
     t.dealer = { table.remove(deck), table.remove(deck), table.remove(deck) }
     for _, s in ipairs(players) do s.cards = { table.remove(deck), table.remove(deck), table.remove(deck) } s.hand = evalHand(s.cards) end
+    -- the dealer deals with the game's own animations, which take a while: nobody can act until that is done
+    t.phase = 'deal'
+    waitFor(t, R.PokerDealBase + R.PokerDealSeat * #players)
+    if #t.order == 0 then return end
     t.phase = 'decide'
     waitFor(t, R.Decision, function()
         for _, s in ipairs(players) do if not s.decision and not s.left then return false end end
@@ -333,8 +337,7 @@ local function tcRound(t)
     t.phase = 'show'
     local dh = evalHand(t.dealer)
     t.qualifies = dh.rank > 1 or dh.key[1] >= 12
-    push(t)
-    Wait(R.Dealer * 1000)
+    waitFor(t, R.PokerRevealBase + R.PokerRevealSeat * #players) -- the dealer turns every hand over
 
     for _, s in ipairs(players) do
         local payout, result = 0, 'fold'

@@ -94,5 +94,6 @@
   "key_clear": "Einsatz zurücknehmen",
   "key_play": "Spielen (erhöhen)",
   "key_fold": "Passen",
-  "key_leave": "Aufstehen"
+  "key_leave": "Aufstehen",
+  "ph_deal": "Karten werden ausgeteilt"
 }

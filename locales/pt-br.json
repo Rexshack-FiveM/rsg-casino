@@ -94,5 +94,6 @@
   "key_clear": "Retirar aposta",
   "key_play": "Jogar (aumentar)",
   "key_fold": "Desistir",
-  "key_leave": "Levantar"
+  "key_leave": "Levantar",
+  "ph_deal": "Distribuindo as cartas"
 }

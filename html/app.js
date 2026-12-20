@@ -272,6 +272,7 @@ function phaseText(v) {
   if (v.phase === 'bet') return t('ph_bet')
   if (v.phase === 'play') return v.turn === v.you ? t('ph_your_turn') : t('ph_turn', (v.seats.find(s => s.src === v.turn) || {}).name || '')
   if (v.phase === 'decide') return t('ph_decide')
+  if (v.phase === 'deal') return t('ph_deal')
   if (v.phase === 'dealer' || v.phase === 'show') return t('ph_dealer')
   if (v.phase === 'spin') return t('ph_spin')
   if (v.phase === 'result') return t('ph_result')

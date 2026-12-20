@@ -74,7 +74,10 @@ Config.Dealers = { Enabled = true, SpawnDistance = 50.0, Model = 'S_F_Y_Casino_0
     Sounds = true } -- the game's own chip and table sounds for the player's own result
 
 -- Seconds.
-Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 7, Pause = 6, Dealer = 2 }
+Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 7, Pause = 6, Dealer = 2,
+    -- Three card poker waits for the native dealer: dealing takes Base + Seat for every player, the show likewise. Set them from the
+    -- "needs ... s" lines Config.Debug prints (the dealer's clips are longer than the old 2 second show).
+    PokerDealBase = 8, PokerDealSeat = 4, PokerRevealBase = 4, PokerRevealSeat = 4 }
 
 -- Most the house could lose per chip bet; used to refuse bets the bankroll could not cover.
 Config.Exposure = { blackjack = 2, threecard = 7 } -- roulette is worked out per bet (35 on a number, 2 on dozens and columns, 1 otherwise)

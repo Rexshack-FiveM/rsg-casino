@@ -94,5 +94,6 @@
   "key_clear": "Retirer la mise",
   "key_play": "Jouer (relancer)",
   "key_fold": "Se coucher",
-  "key_leave": "Se lever"
+  "key_leave": "Se lever",
+  "ph_deal": "Distribution des cartes"
 }
