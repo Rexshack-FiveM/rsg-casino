@@ -197,3 +197,6 @@ The car segment of the Lucky Wheel (`kind = 'car'`, weight 1) gives the winner t
 
 ## Native slot machines (1.17.0)
 `client/slots.lua`, `Config.Native = { enabled, radius, side, symbols }`. Finds `vw_prop_casino_slot_0Xa` near the target, creates the `_reels` (idle) and `b_reels` (spinning) props at the game's offsets, rotates them about x (600 degrees/s, 22.5 degrees per symbol, 16 positions per reel from the game's strips), draws `SLOT_MACHINE` on render target `machine_0Xa`. Server callbacks `slotOpen` and `slotSpin` are unchanged. Falls back to the NUI window when no prop is found. Untested in game.
+
+## 1.17.1
+`Casino.setFunds` batches its database write (5 s, plus a flush on resource stop); in-memory funds stay exact for `Casino.reserve`. A crash can lose up to 5 seconds of funds changes.

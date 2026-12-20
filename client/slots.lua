@@ -102,43 +102,9 @@ local function anim(s, clip, loop)
     s.scene = sc
 end
 
-local function text(str, x, y, scale)
-    SetTextFont(4) SetTextScale(0.0, scale) SetTextColour(255, 255, 255, 255) SetTextOutline() SetTextCentre(true)
-    BeginTextCommandDisplayText('STRING') AddTextComponentSubstringPlayerName(str) EndTextCommandDisplayText(x, y)
-end
-
 local function txt(str, x, y, scale, r, g, b, centre)
     SetTextFont(4) SetTextScale(0.0, scale) SetTextColour(r, g, b, 255) SetTextCentre(centre ~= false)
     BeginTextCommandDisplayText('STRING') AddTextComponentSubstringPlayerName(str) EndTextCommandDisplayText(x, y)
-end
-
-local function key(label, x, y)
-    local w = 0.012 + #label * 0.0055
-    DrawRect(x, y + 0.014, w, 0.028, 255, 255, 255, 235)
-    txt(label, x, y, 0.32, 20, 20, 20)
-    return w
-end
-
-local function panel(s)
-    local cx, cy, w, h = 0.5, 0.80, 0.44, 0.15
-    DrawRect(cx, cy, w, h, 12, 12, 16, 215)
-    DrawRect(cx, cy - h / 2 + 0.0015, w, 0.003, 212, 175, 55, 255) -- gold top line
-    DrawRect(cx, cy + h / 2 - 0.0015, w, 0.003, 212, 175, 55, 255)
-    local cols = { { L('slot_native_bet'), tostring(s.bet) }, { L('slot_native_chips'), tostring(s.chips) }, { L('slot_native_last'), tostring(s.last) } }
-    for i, c in ipairs(cols) do
-        local x = cx - w / 3 + (i - 1) * (w / 3)
-        txt(c[1]:upper(), x, cy - 0.066, 0.3, 212, 175, 55)
-        txt(c[2], x, cy - 0.052, 0.62, 255, 255, 255)
-    end
-    DrawRect(cx, cy - 0.003, w - 0.04, 0.001, 255, 255, 255, 60)
-    txt(s.msg, cx, cy + 0.003, 0.42, 235, 235, 235)
-    local y, x = cy + 0.043, cx - 0.17
-    for _, k in ipairs({ { 'UP/DOWN', 'slot_native_k_bet' }, { 'ENTER', 'slot_native_k_spin' }, { 'BACKSPACE', 'slot_native_k_leave' } }) do
-        local kw = key(k[1], x + (0.0125 + #k[1] * 0.0055) / 2, y)
-        local t = L(k[2])
-        txt(t, x + kw + 0.004 + #t * 0.0032, y + 0.002, 0.34, 220, 220, 220)
-        x = x + kw + 0.012 + #t * 0.0064 + 0.02
-    end
 end
 
 local function sfCall(m, method, ...)

@@ -61,14 +61,22 @@ end
 function Casino.notify(src, text) TriggerClientEvent('rsg-core:client:notify', src, text) end
 
 ---------------------------------------------------------------- house bankroll
+local dirty = false
 local function saveFunds()
+    dirty = false
     MySQL.update('INSERT INTO rsg_casino_state (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)', { 'funds', Casino.funds })
 end
 
+-- Every bet changes the funds, so the write is batched: at most one every 5 seconds, and on stop.
 function Casino.setFunds(v)
     Casino.funds = math.max(0, math.floor(v))
-    saveFunds()
+    if dirty then return end
+    dirty = true
+    SetTimeout(5000, function() if dirty then saveFunds() end end)
 end
+AddEventHandler('onResourceStop', function(r)
+    if r == GetCurrentResourceName() and dirty then saveFunds() end
+end)
 
 -- Can the house pay a win this big, on top of what other open bets could win?
 function Casino.reserve(profit)

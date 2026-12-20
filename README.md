@@ -127,3 +127,6 @@ The car segment of the Lucky Wheel (`kind = 'car'`, weight 1) gives the winner t
 
 ## Native slot machines (1.17.0)
 The slots use the game's own machine props: the three reel props spin and stop on the server's result, the machine's top strip shows bet and last win (scaleform `SLOT_MACHINE`), and the player stands at the machine with the game's slot animations. Up/Down or mouse wheel change the bet, Enter spins, Backspace leaves. The server decides every spin as before. If no machine prop is found near a `Config.Slots` entry, the old window opens. Settings in `Config.Native` (`symbols`). Not tested in game: check that the player sits down on the stool, the symbol look (`symbols`) and the animation clips. Sounds are not added.
+
+## 1.17.1
+House funds are saved to the database in batches (at most every 5 seconds and when the resource stops) instead of on every bet. Unused code removed from the native slots.
