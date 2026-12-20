@@ -78,3 +78,6 @@ Three card poker has no window any more. Using the table sits the player on a ch
 - **Server:** unchanged rules. Every key calls the same `bet`, `clear`, `act` and `leave` callbacks, so amounts, phases, cooldowns and distance are still checked on the server.
 - Blackjack and roulette still use their windows. The slots and the cage are unchanged.
 - Not tested in game: the chair pose and the sit clips (which of `sit_enter_left` or the side variants fits each chair is a guess, all chairs use `sit_enter_left`), the exit, and the key bindings.
+
+### Your cards are on the table (v1.6.1)
+The bar no longer shows your cards. After the dealer has dealt, your own three card props (the real faces, made when they are dealt) are picked up with the player clip `cards_idle` and its `_card_a/b/c` prop clips, in the chair's scene. Play uses `cards_play` and fold `cards_fold` the same way, and the cards stay where the clip leaves them. Only if the props could not be made (no dealer ped near, missing clip) the bar shows your cards as a fallback. Not tested in game: whether the cards come up in view, and the timing after the deal.

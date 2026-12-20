@@ -276,6 +276,7 @@ end
 local function runSeq(d, steps)
     d.token = (d.token or 0) + 1
     local token = d.token
+    d.playing = true
     CreateThread(function()
         for _, step in ipairs(steps) do
             if d.token ~= token or not DoesEntityExist(d.ped) then return end
@@ -286,6 +287,7 @@ local function runSeq(d, steps)
             local len = playScene(d, step.clip, false, set)
             if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
         end
+        if d.token == token then d.playing = false end
         if d.token == token and DoesEntityExist(d.ped) then playScene(d, 'idle', true) end
     end)
 end
@@ -435,14 +437,33 @@ local function chairPose(cfg, slot)
     return nil
 end
 
-local function seatScene(s, dict, clip, loop)
+local function seatScene(s, dict, clip, loop, cards)
     if not s.pos or not loadDict(dict) or GetAnimDuration(dict, clip) <= 0.0 then return 0.0 end
     local old = s.scene
+    if old then settleCards(s) end
     s.scene = CreateSynchronizedScene(s.pos.x, s.pos.y, s.pos.z, s.rot.x, s.rot.y, s.rot.z, 2)
     SetSynchronizedSceneLooped(s.scene, loop == true)
     TaskSynchronizedScene(PlayerPedId(), s.scene, dict, clip, 2.0, -2.0, 13, 16, 2.0, 0)
-    if old then DisposeSynchronizedScene(old) end
+    if old then DisposeSynchronizedScene(old) restoreCards(s) end
+    -- the player's own cards (the props the dealer dealt to this chair) move with the clip: lifted to look at, pushed in to play, thrown to fold
+    if cards and dict == DICT_TCP then
+        s.active = {}
+        for i, key in ipairs(CARD_KEYS) do
+            local p = cards[i]
+            if p and p.obj and DoesEntityExist(p.obj) and GetAnimDuration(dict, clip .. '_card_' .. key) > 0.0 then
+                FreezeEntityPosition(p.obj, false)
+                PlaySynchronizedEntityAnim(p.obj, s.scene, clip .. '_card_' .. key, dict, 1000.0, -1000.0, 0, 1148846080)
+                s.active[#s.active + 1] = p
+            end
+        end
+        if #s.active > 0 then s.props = true end
+    end
     return GetAnimDuration(dict, clip)
+end
+
+local function ownCards(s)
+    local d = dealers[s.v.id]
+    return d and d.cards and d.cards['p' .. s.slot] or nil
 end
 
 -- Plays { dict, clip } steps one after another, then sits idle again. A newer sequence stops the older one.
@@ -452,7 +473,7 @@ local function seatSeq(s, steps)
     CreateThread(function()
         for _, st in ipairs(steps) do
             if s.token ~= token or slim ~= s then return end
-            local len = seatScene(s, st[1], st[2], false)
+            local len = seatScene(s, st[1], st[2], false, st[3] and ownCards(s))
             if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
         end
         if s.token == token and slim == s then seatScene(s, DICT_SEAT, 'idle_cardgames', true) end
@@ -464,7 +485,7 @@ local function tableConfig(id)
 end
 
 local function sendBar(s)
-    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx] })
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], showCards = not s.props })
 end
 
 local function slimKeys(s)
@@ -497,7 +518,7 @@ local function slimKeys(s)
                 local action = IsControlJustPressed(0, KEY.play) and 'play' or 'fold'
                 run(function()
                     local r = Callback.await('act', action)
-                    if r and r.ok then seatSeq(s, { { DICT_TCP, action == 'play' and 'cards_play' or 'cards_fold' } }) else notify(L(r and r.err or 'err_generic')) end
+                    if r and r.ok then seatSeq(s, { { DICT_TCP, action == 'play' and 'cards_play' or 'cards_fold', true } }) else notify(L(r and r.err or 'err_generic')) end
                 end)
             end
             Wait(0)
@@ -520,9 +541,29 @@ function slimOpen(v)
 end
 
 function slimUpdate(v)
-    if not slim then return end
-    slim.v = v
-    sendBar(slim)
+    local s = slim
+    if not s then return end
+    local was = s.v.phase
+    s.v = v
+    if v.phase ~= was then
+        if v.phase == 'bet' then s.props = false end
+        -- once the dealer has dealt, pick the cards up to look at them (they are real props on the table, there is no card display)
+        if v.phase == 'decide' then
+            local me = myRow(v)
+            if me and me.bet > 0 then
+                CreateThread(function()
+                    local d = dealers[v.id]
+                    local n = 0
+                    while slim == s and s.v.phase == 'decide' and d and d.playing and n < 400 do Wait(100) n = n + 1 end
+                    if slim ~= s or s.v.phase ~= 'decide' then return end
+                    s.token = (s.token or 0) + 1
+                    local len = seatScene(s, DICT_TCP, 'cards_idle', true, ownCards(s))
+                    if len > 0.0 then sendBar(s) end
+                end)
+            end
+        end
+    end
+    sendBar(s)
 end
 
 function slimClose()
