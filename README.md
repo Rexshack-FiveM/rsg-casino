@@ -133,3 +133,6 @@ House funds are saved to the database in batches (at most every 5 seconds and wh
 
 ## Teleport (1.18.0)
 `Config.Teleport` (`enabled`, `outside`, `inside`, `maxDistance`, `cooldown`, `fade`; vectors are x, y, z, heading). A target (or marker + E when rsg-target is not running) sits at both doors: the street in front of the casino and the entrance hall inside. The client only tells the server which door it used (`in` or `out`) through the callback `teleport`; the server checks the player is alive, not in a vehicle, off cooldown and within `maxDistance` of that door, then calls rsg-anticheat `Grace` and returns the destination from the config. The client fades out, loads collision, moves the player and fades in. Using a door from too far away is reported to rsg-anticheat (`casino_teleport`). No money moves, so nothing is logged to Discord. The coordinates are your own; check the look and the z in game. Untested in game.
+
+## Phone (1.19.0)
+The rsg-phone Casino app shows your chips and the shared tables through the read-only `GetChipInfo` and `GetTables` exports.

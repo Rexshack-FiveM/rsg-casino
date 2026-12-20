@@ -203,3 +203,6 @@ The car segment of the Lucky Wheel (`kind = 'car'`, weight 1) gives the winner t
 
 ## Teleport (1.18.0)
 `Config.Teleport` (`enabled`, `outside`, `inside`, `maxDistance`, `cooldown`, `fade`; vectors are x, y, z, heading). A target (or marker + E when rsg-target is not running) sits at both doors: the street in front of the casino and the entrance hall inside. The client only tells the server which door it used (`in` or `out`) through the callback `teleport`; the server checks the player is alive, not in a vehicle, off cooldown and within `maxDistance` of that door, then calls rsg-anticheat `Grace` and returns the destination from the config. The client fades out, loads collision, moves the player and fades in. Using a door from too far away is reported to rsg-anticheat (`casino_teleport`). No money moves, so nothing is logged to Discord. The coordinates are your own; check the look and the z in game. Untested in game.
+
+## Phone exports (1.19.0)
+Read-only server exports for rsg-phone: `GetChipInfo()` returns `{ item, value }` (the chip item and its dollar value) and `GetTables()` returns `{ id, game, label, seats, min, max }` for each shared table. Neither changes anything.

@@ -170,6 +170,13 @@ RegisterCommand('casinofunds', function(src, args)
 end, false)
 
 exports('GetFunds', function() return Casino.funds end)
+-- Read-only, for the rsg-phone Casino app.
+exports('GetChipInfo', function() return { item = Config.ChipItem, value = Config.ChipValue } end)
+exports('GetTables', function()
+    local list = {}
+    for _, tb in ipairs(Config.Tables) do list[#list + 1] = { id = tb.id, game = tb.game, label = tb.label, seats = tb.seats, min = tb.min, max = tb.max } end
+    return list
+end)
 
 ---------------------------------------------------------------- start up
 CreateThread(function()
