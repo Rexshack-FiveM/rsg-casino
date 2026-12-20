@@ -216,8 +216,9 @@ local function reskinCards(d, key, texts)
     end
 end
 
-local function cardClipsExist(clip)
-    return loadDict(DICT_TC) and GetAnimDuration(DICT_TC, clip .. '_card_a') > 0.0
+-- The female dealer's clips (card clips too) start with female_, d.prefix.
+local function cardClipsExist(d, clip)
+    return loadDict(DICT_TC) and GetAnimDuration(DICT_TC, d.prefix .. clip .. '_card_a') > 0.0
 end
 
 -- Cards stay where the finished clip left them: read the pose before the scene ends, put it back after.
@@ -258,9 +259,9 @@ local function playScene(d, clip, loop, cards)
                 d.active = {}
                 for i, key in ipairs(CARD_KEYS) do
                     local p = cards[i]
-                    if p and p.obj and DoesEntityExist(p.obj) and GetAnimDuration(dict, clip .. '_card_' .. key) > 0.0 then
+                    if p and p.obj and DoesEntityExist(p.obj) and GetAnimDuration(dict, name .. '_card_' .. key) > 0.0 then
                         FreezeEntityPosition(p.obj, false)
-                        PlaySynchronizedEntityAnim(p.obj, d.scene, clip .. '_card_' .. key, dict, 1000.0, -1000.0, 0, 1148846080)
+                        PlaySynchronizedEntityAnim(p.obj, d.scene, name .. '_card_' .. key, dict, 1000.0, -1000.0, 0, 1148846080)
                         d.active[#d.active + 1] = p
                     end
                 end
@@ -283,7 +284,7 @@ local function runSeq(d, steps)
             if type(step) == 'string' then step = { clip = step } end
             if step.before then step.before() end
             local set
-            if step.key and cardClipsExist(step.clip) then set = ensureCards(d, step.key, step.texts) end
+            if step.key and cardClipsExist(d, step.clip) then set = ensureCards(d, step.key, step.texts) end
             local len = playScene(d, step.clip, false, set)
             if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
         end
@@ -421,7 +422,7 @@ end
 local DICT_SEAT = 'anim_casino_b@amb@casino@games@shared@player@'
 local DICT_TCP = 'anim_casino_b@amb@casino@games@threecardpoker@player'
 local CHAIR = { 'Chair_Base_04', 'Chair_Base_03', 'Chair_Base_02', 'Chair_Base_01' } -- chair number 1 to 4
-local KEY = { left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, leave = 177 } -- arrows, Enter, Q, E, X, Backspace
+local KEY = { left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, leave = 194 } -- arrows, Enter, Q, E, X, Backspace
 local KEEP = { 0, 1, 2, 249 } -- camera change, looking around, push to talk
 
 local function chairPose(cfg, slot)
@@ -471,12 +472,15 @@ local function seatSeq(s, steps)
     s.token = (s.token or 0) + 1
     local token = s.token
     CreateThread(function()
-        for _, st in ipairs(steps) do
-            if s.token ~= token or slim ~= s then return end
-            local len = seatScene(s, st[1], st[2], false, st[3] and ownCards(s))
-            if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
-        end
-        if s.token == token and slim == s then seatScene(s, DICT_SEAT, 'idle_cardgames', true) end
+        local ok, err = pcall(function()
+            for _, st in ipairs(steps) do
+                if s.token ~= token or slim ~= s then return end
+                local len = seatScene(s, st[1], st[2], false, st[3] and ownCards(s))
+                if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
+            end
+            if s.token == token and slim == s then seatScene(s, DICT_SEAT, 'idle_cardgames', true) end
+        end)
+        if not ok then print(('[rsg-casino] seat animation: %s'):format(tostring(err))) end
     end)
 end
 
@@ -485,7 +489,7 @@ local function tableConfig(id)
 end
 
 local function sendBar(s)
-    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], showCards = not s.props })
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx] })
 end
 
 local function slimKeys(s)
@@ -497,10 +501,11 @@ local function slimKeys(s)
             for _, c in ipairs(KEEP) do EnableControlAction(0, c, true) end
             for _, c in pairs(KEY) do EnableControlAction(0, c, true) end
             if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end
+            local ok, err = pcall(function()
             local v, me = s.v, myRow(s.v)
             if IsControlJustPressed(0, KEY.leave) then
                 run(close)
-                break
+                s.quit = true
             elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.right) then
                 s.idx = s.idx % #s.amounts + 1
                 sendBar(s)
@@ -521,6 +526,10 @@ local function slimKeys(s)
                     if r and r.ok then seatSeq(s, { { DICT_TCP, action == 'play' and 'cards_play' or 'cards_fold', true } }) else notify(L(r and r.err or 'err_generic')) end
                 end)
             end
+            end)
+            -- an error here must never end the game: it is printed and the keys keep working
+            if not ok then print(('[rsg-casino] seated keys: %s'):format(tostring(err))) end
+            if s.quit then break end
             Wait(0)
         end
     end)
@@ -546,7 +555,10 @@ function slimUpdate(v)
     local was = s.v.phase
     s.v = v
     if v.phase ~= was then
-        if v.phase == 'bet' then s.props = false end
+        if v.phase == 'bet' then
+            s.props = false
+            seatSeq(s, {}) -- the old cards are gone: lean back to the idle sit
+        end
         -- once the dealer has dealt, pick the cards up to look at them (they are real props on the table, there is no card display)
         if v.phase == 'decide' then
             local me = myRow(v)
