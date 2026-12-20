@@ -119,3 +119,16 @@ input { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid v
 .hist span.zero { background: #00634a; }
 .hist span.zero::after { content: ' \25CF'; font-size: 8px; }
 .wheel { text-align: center; font-size: 40px; font-weight: 800; min-height: 56px; }
+
+/* seated bar */
+#bar[hidden] { display: none; }
+#bar { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); min-width: min(560px, 94vw); padding: 10px 16px; display: flex; flex-direction: column; gap: 6px; background: rgba(21, 26, 36, .93); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); pointer-events: none; }
+.barrow { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.barrow .sel { color: var(--gold); }
+.barrow .count { min-width: 22px; text-align: center; color: var(--gold); }
+.hint { display: inline-flex; align-items: center; gap: 6px; }
+kbd { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--dim); background: var(--panel2); font: 600 12px system-ui, sans-serif; }
+#bar .cards { min-height: 0; margin: 0; }
+#bar .card { width: 36px; height: 50px; font-size: 13px; }
+#bar .res.good::before { content: '\2713 '; }
+#bar .res.badres::before { content: '\2717 '; }

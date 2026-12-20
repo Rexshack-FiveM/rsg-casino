@@ -88,5 +88,11 @@
   "pay_three": "3 alignés, fois votre mise",
   "pay_two_cherries": "2 cerises",
   "sound_on": "Son activé",
-  "sound_off": "Son coupé"
+  "sound_off": "Son coupé",
+  "key_amount": "Montant de la mise",
+  "key_bet": "Miser",
+  "key_clear": "Retirer la mise",
+  "key_play": "Jouer (relancer)",
+  "key_fold": "Se coucher",
+  "key_leave": "Se lever"
 }

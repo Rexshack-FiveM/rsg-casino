@@ -88,5 +88,11 @@
   "pay_three": "3 pe linie, ori miza",
   "pay_two_cherries": "Orice 2 cireșe",
   "sound_on": "Sunet pornit",
-  "sound_off": "Sunet oprit"
+  "sound_off": "Sunet oprit",
+  "key_amount": "Suma mizei",
+  "key_bet": "Pariază",
+  "key_clear": "Retrage miza",
+  "key_play": "Joacă (ridică)",
+  "key_fold": "Renunță",
+  "key_leave": "Ridică-te"
 }

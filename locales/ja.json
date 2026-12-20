@@ -88,5 +88,11 @@
   "pay_three": "3つ揃いでベットの倍数",
   "pay_two_cherries": "チェリー2つ",
   "sound_on": "サウンドオン",
-  "sound_off": "サウンドオフ"
+  "sound_off": "サウンドオフ",
+  "key_amount": "ベット額",
+  "key_bet": "ベットする",
+  "key_clear": "ベットを戻す",
+  "key_play": "プレイ（レイズ）",
+  "key_fold": "フォールド",
+  "key_leave": "席を立つ"
 }

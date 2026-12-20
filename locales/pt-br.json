@@ -88,5 +88,11 @@
   "pay_three": "3 em linha, vezes a aposta",
   "pay_two_cherries": "Quaisquer 2 cerejas",
   "sound_on": "Som ligado",
-  "sound_off": "Som desligado"
+  "sound_off": "Som desligado",
+  "key_amount": "Valor da aposta",
+  "key_bet": "Apostar",
+  "key_clear": "Retirar aposta",
+  "key_play": "Jogar (aumentar)",
+  "key_fold": "Desistir",
+  "key_leave": "Levantar"
 }

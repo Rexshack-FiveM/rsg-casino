@@ -88,5 +88,11 @@
   "pay_three": "3 en línea, por tu apuesta",
   "pay_two_cherries": "Cualquier 2 cerezas",
   "sound_on": "Sonido activado",
-  "sound_off": "Sonido desactivado"
+  "sound_off": "Sonido desactivado",
+  "key_amount": "Cantidad de la apuesta",
+  "key_bet": "Apostar",
+  "key_clear": "Retirar la apuesta",
+  "key_play": "Jugar (subir)",
+  "key_fold": "Retirarse",
+  "key_leave": "Levantarse"
 }

@@ -389,14 +389,39 @@ function drawTable(v, first) {
       h('button', { text: t('stand'), onclick: () => act('act', { action: 'stand' }) }),
       mine.cards && mine.cards.length === 2 ? h('button', { text: t('double'), onclick: () => act('act', { action: 'double' }) }) : null))
   }
-  if (v.game === 'threecard' && v.phase === 'decide' && mine && mine.bet > 0 && !mine.decided) {
-    felt.append(h('div', { class: 'controls' },
-      h('button', { class: 'ok', text: '\u2713 ' + t('play'), onclick: () => act('act', { action: 'play' }) }),
-      h('button', { class: 'bad', text: '\u2715 ' + t('fold'), onclick: () => act('act', { action: 'fold' }) })))
-  }
   felt.append(h('div', { class: 'controls' }, h('button', { text: t('leave_table'), onclick: () => post('close') })))
 
   frame(`${v.label} - ${gameName}`, false, felt)
+  startCount(countEl, v.remaining)
+}
+
+/* ---------------------------------------------------------------- seated bar (three card poker: no window, no mouse) */
+const bar = document.getElementById('bar')
+function drawBar(d) {
+  if (d.labels) S.labels = d.labels
+  const v = d.table
+  const mine = v.seats.find(s => s.src === v.you) || {}
+  const countEl = h('b', { class: 'count' })
+  const key = (cap, text) => h('span', { class: 'hint' }, h('kbd', { text: cap }), h('span', { text }))
+  const hints = []
+  if (v.phase === 'bet') {
+    hints.push(key('\u25C0 \u25B6', t('key_amount')), key('Enter', t('key_bet')))
+    if (mine.bet > 0) hints.push(key('Q', t('key_clear')))
+  }
+  if (v.phase === 'decide' && mine.bet > 0 && !mine.decided) hints.push(key('E', t('key_play')), key('X', t('key_fold')))
+  hints.push(key('Backspace', t('key_leave')))
+  const res = mine.result ? h('b', { class: 'res ' + (mine.result === 'win' ? 'good' : mine.result === 'push' ? '' : 'badres'), text: resultText(mine.result) + (mine.won ? ` (${mine.won > 0 ? '+' : ''}${num(mine.won)})` : '') }) : null
+  bar.replaceChildren(
+    h('div', { class: 'barrow' }, h('b', { text: v.label }), h('span', { text: phaseText(v) }), countEl),
+    h('div', { class: 'barrow' },
+      h('span', { text: `${t('chips')}: ${num(v.chips)}` }),
+      h('span', { text: `${t('bet_label')}: ${num(mine.bet || 0)}` }),
+      v.phase === 'bet' ? h('b', { class: 'sel', text: `${t('amount')}: ${num(d.amount)}` }) : null,
+      mine.hand ? h('span', { text: t(mine.hand) }) : null,
+      res),
+    mine.cards ? h('div', { class: 'cards' }, mine.cards.map(cardEl)) : null,
+    h('div', { class: 'barrow hints' }, hints))
+  bar.hidden = false
   startCount(countEl, v.remaining)
 }
 
@@ -412,8 +437,9 @@ window.addEventListener('message', e => {
     if (d.mode === 'cage') { S.cash = d.cage.cash; S.bank = d.cage.bank; S.chips = d.cage.chips; S.max = d.cage.max; S.tab = 'buy'; drawCage() }
     else if (d.mode === 'slots') drawSlots(d.slot)
     else if (d.mode === 'table') drawTable(d.table, true)
-  } else if (d.action === 'table' && S.mode === 'table') drawTable(d.table)
-  else if (d.action === 'hide') { stopTimer(); root.hidden = true; root.replaceChildren(); S.mode = null }
+  } else if (d.action === 'bar') drawBar(d)
+  else if (d.action === 'table' && S.mode === 'table') drawTable(d.table)
+  else if (d.action === 'hide') { stopTimer(); root.hidden = true; root.replaceChildren(); bar.hidden = true; bar.replaceChildren(); S.mode = null }
 })
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !root.hidden) post('close') })

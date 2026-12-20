@@ -88,5 +88,11 @@
   "pay_three": "3 in einer Reihe, mal dein Einsatz",
   "pay_two_cherries": "Beliebige 2 Kirschen",
   "sound_on": "Ton an",
-  "sound_off": "Ton aus"
+  "sound_off": "Ton aus",
+  "key_amount": "Einsatz wählen",
+  "key_bet": "Einsatz setzen",
+  "key_clear": "Einsatz zurücknehmen",
+  "key_play": "Spielen (erhöhen)",
+  "key_fold": "Passen",
+  "key_leave": "Aufstehen"
 }

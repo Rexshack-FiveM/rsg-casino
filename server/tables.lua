@@ -111,7 +111,7 @@ local function view(t, viewer)
     for _, src in ipairs(t.order) do
         local s = t.seats[src]
         if not s.left then
-            local row = { src = src, name = s.name, bet = s.bet or 0, status = s.status, result = s.result, won = s.won }
+            local row = { src = src, slot = s.slot, name = s.name, bet = s.bet or 0, status = s.status, result = s.result, won = s.won }
             if c.game == 'blackjack' then
                 row.cards, row.total = texts(s.cards), s.cards and #s.cards > 0 and bjTotal(s.cards) or nil
             elseif c.game == 'threecard' then
@@ -415,7 +415,12 @@ Callback.register('join', function(src, id)
     if not Casino.near(src, t.cfg.coords, Config.InteractDistance + 3.0) then return fail('err_far') end
     if seatOf[src] or t.seats[src] then return fail('err_seated') end
     if #t.order >= t.cfg.seats then return fail('err_full') end
-    local seat = { src = src, cid = cid, name = Casino.name(src), staked = 0, exp = 0 }
+    -- a fixed chair number, so the dealer and the player's chair stay in step when others leave
+    local used = {}
+    for _, o in pairs(t.seats) do if o.slot then used[o.slot] = true end end
+    local slot = 1
+    while used[slot] do slot = slot + 1 end
+    local seat = { src = src, cid = cid, name = Casino.name(src), staked = 0, exp = 0, slot = slot }
     resetSeat(seat)
     t.seats[src] = seat
     t.order[#t.order + 1] = src

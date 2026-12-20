@@ -69,3 +69,12 @@ The game's own way, read from the decompiled script: three card props per hand a
 - A card prop is only created when its clip exists, so a wrong clip name leaves no stray cards. They are deleted when a new round starts, when you walk away and when the resource stops.
 - The dealer only reacts for players who sit at the table (the table state is sent to them). Players who only walk past see the idle dealer.
 - Not tested in game: card positions, the exact moment cards appear, and the `reveal_played` card clips (their names were not confirmed in the script).
+
+## Seated three card poker (v1.6.0)
+Three card poker has no window any more. Using the table sits the player on a chair, like the game does:
+- **Chair:** found from the table prop (`vw_prop_casino_3cardpoker_01` / `_01b` next to `scene.coords`), bone `Chair_Base_04` to `01` for chairs 1 to 4. The player plays `sit_enter_left`, `idle_cardgames` (looped) and `sit_exit_left` from the shared player clips, and `bet_ante`, `cards_play` and `cards_fold` from the poker player clips, in a local synchronised scene at that bone. If the prop is not found the player plays standing, with the same bar.
+- **Chair numbers:** the server gives each player a fixed chair number (`slot`, lowest free 1 to 4) that stays until they leave, and the dealer deals to and reveals that chair. It is part of the table view.
+- **Bar:** a small bar at the bottom of the screen (no mouse, no NUI focus, so push-to-talk works) shows the phase and countdown, chips, your ante, the amount you picked, your cards and hand, and the result. Keys are always shown on the bar with their text, not colour: Left/Right arrows pick the ante, Enter places it, Q takes it back, E plays, X folds, Backspace stands up.
+- **Server:** unchanged rules. Every key calls the same `bet`, `clear`, `act` and `leave` callbacks, so amounts, phases, cooldowns and distance are still checked on the server.
+- Blackjack and roulette still use their windows. The slots and the cage are unchanged.
+- Not tested in game: the chair pose and the sit clips (which of `sit_enter_left` or the side variants fits each chair is a guess, all chairs use `sit_enter_left`), the exit, and the key bindings.

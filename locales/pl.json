@@ -88,5 +88,11 @@
   "pay_three": "3 w rzędzie, razy stawka",
   "pay_two_cherries": "Dowolne 2 wiśnie",
   "sound_on": "Dźwięk włączony",
-  "sound_off": "Dźwięk wyłączony"
+  "sound_off": "Dźwięk wyłączony",
+  "key_amount": "Kwota zakładu",
+  "key_bet": "Postaw zakład",
+  "key_clear": "Cofnij zakład",
+  "key_play": "Graj (podbij)",
+  "key_fold": "Pasuj",
+  "key_leave": "Wstań"
 }

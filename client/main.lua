@@ -3,6 +3,8 @@ local mode, isOpen = nil, false -- mode is 'cage', 'slots' or 'table'
 local slotIndex, tableId = nil, nil
 local blip
 local dealerReact -- defined with the dealers below, called from the table event
+local slim -- the seated three card poker session (nil when not seated), see the seated play section
+local slimOpen, slimUpdate, slimClose
 
 local function notify(msg) exports['rsg-core']:Notify(msg) end
 
@@ -33,6 +35,7 @@ local function close()
     closing = true
     if mode == 'table' then Callback.await('leave') end
     mode, slotIndex, tableId = nil, nil, nil
+    slimClose()
     hide()
     closing = false
 end
@@ -82,7 +85,8 @@ local function openTable(id)
     local res = Callback.await('join', id)
     if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
     mode, tableId = 'table', id
-    show({ mode = 'table', table = res.table })
+    if res.table.game == 'threecard' then slimOpen(res.table) -- poker: sit down, no window
+    else show({ mode = 'table', table = res.table }) end
 end
 
 -- Pushed by the server whenever the table changes; nil means the player was stood up.
@@ -90,12 +94,13 @@ RegisterNetEvent('rsg-casino:client:table', function(v)
     if mode ~= 'table' then return end
     if not v then
         mode, tableId = nil, nil
+        slimClose()
         hide()
         notify(L('left_table'))
         return
     end
     dealerReact(v)
-    SendNUIMessage({ action = 'table', table = v })
+    if slim then slimUpdate(v) else SendNUIMessage({ action = 'table', table = v }) end
 end)
 
 ---------------------------------------------------------------- NUI callbacks
@@ -365,15 +370,16 @@ function dealerReact(v)
         end
     elseif v.game == 'threecard' then
         local female = d.prefix ~= ''
-        local function seatText(i) local row = v.seats and v.seats[i] return row and row.cards end
         if v.phase == 'bet' then
             clearCards(d)
             runSeq(d, { { clip = 'deck_shuffle', key = 'deck' } })
             say(d, 'MINIGAME_DEALER_PLACE_BET')
         elseif v.phase == 'decide' and previous ~= 'decide' then
             local steps = { { clip = 'deck_pick_up', key = 'deck' } }
-            for i = 1, math.min(#(v.seats or {}), 4) do
-                steps[#steps + 1] = { clip = ('deck_deal_p%02d'):format(i), key = 'p' .. i, texts = seatText(i) }
+            for _, row in ipairs(v.seats or {}) do
+                if row.slot and row.slot <= 4 and row.bet > 0 then
+                    steps[#steps + 1] = { clip = ('deck_deal_p%02d'):format(row.slot), key = 'p' .. row.slot, texts = row.cards }
+                end
             end
             steps[#steps + 1] = { clip = 'deck_deal_self', key = 'self' }
             steps[#steps + 1] = { clip = 'deck_put_down', key = 'deck' }
@@ -382,9 +388,9 @@ function dealerReact(v)
         elseif v.phase == 'show' then
             -- the server sends every hand now: rebuild the cards with their real faces, then flip them
             local steps = { { clip = 'reveal_self', key = 'self', texts = v.dealer and v.dealer.cards, before = function() reskinCards(d, 'self', v.dealer and v.dealer.cards) end } }
-            for i, row in ipairs(v.seats or {}) do
-                if i > 4 then break end
-                if row.decided then
+            for _, row in ipairs(v.seats or {}) do
+                local i = row.slot
+                if i and i <= 4 and row.decided then
                     steps[#steps + 1] = { clip = ('%s_p%02d'):format(row.play and 'reveal_played' or 'reveal_folded', i), key = 'p' .. i, texts = row.cards,
                         before = function() reskinCards(d, 'p' .. i, row.cards) end }
                 end
@@ -404,6 +410,139 @@ function dealerReact(v)
             if me and me.result == 'win' then sound('DLC_VW_WIN_CHIPS') end
         end
     end
+end
+
+---------------------------------------------------------------- seated play (three card poker)
+-- The player sits on the chair of the table prop, like in the game: the chair pose is read from the prop's Chair_Base_0N bone and the
+-- shared player clips (sit_enter_left, idle_cardgames, sit_exit_left) and the poker player clips (bet_ante, cards_play, cards_fold) play
+-- in a synchronised scene there. There is no window: a small bar shows the table, and the keys below play. The server decides everything.
+local DICT_SEAT = 'anim_casino_b@amb@casino@games@shared@player@'
+local DICT_TCP = 'anim_casino_b@amb@casino@games@threecardpoker@player'
+local CHAIR = { 'Chair_Base_04', 'Chair_Base_03', 'Chair_Base_02', 'Chair_Base_01' } -- chair number 1 to 4
+local KEY = { left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, leave = 177 } -- arrows, Enter, Q, E, X, Backspace
+local KEEP = { 0, 1, 2, 249 } -- camera change, looking around, push to talk
+
+local function chairPose(cfg, slot)
+    local o = cfg and cfg.scene and cfg.scene.coords
+    if not o or not CHAIR[slot] then return nil end
+    for _, name in ipairs({ 'vw_prop_casino_3cardpoker_01', 'vw_prop_casino_3cardpoker_01b' }) do
+        local obj = GetClosestObjectOfType(o.x, o.y, o.z, 1.0, GetHashKey(name), false, false, false)
+        if obj and obj ~= 0 and DoesEntityExist(obj) then
+            local bone = GetEntityBoneIndexByName(obj, CHAIR[slot])
+            if bone and bone ~= -1 then return GetWorldPositionOfEntityBone(obj, bone), GetEntityBoneRotation(obj, bone) end
+        end
+    end
+    return nil
+end
+
+local function seatScene(s, dict, clip, loop)
+    if not s.pos or not loadDict(dict) or GetAnimDuration(dict, clip) <= 0.0 then return 0.0 end
+    local old = s.scene
+    s.scene = CreateSynchronizedScene(s.pos.x, s.pos.y, s.pos.z, s.rot.x, s.rot.y, s.rot.z, 2)
+    SetSynchronizedSceneLooped(s.scene, loop == true)
+    TaskSynchronizedScene(PlayerPedId(), s.scene, dict, clip, 2.0, -2.0, 13, 16, 2.0, 0)
+    if old then DisposeSynchronizedScene(old) end
+    return GetAnimDuration(dict, clip)
+end
+
+-- Plays { dict, clip } steps one after another, then sits idle again. A newer sequence stops the older one.
+local function seatSeq(s, steps)
+    s.token = (s.token or 0) + 1
+    local token = s.token
+    CreateThread(function()
+        for _, st in ipairs(steps) do
+            if s.token ~= token or slim ~= s then return end
+            local len = seatScene(s, st[1], st[2], false)
+            if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
+        end
+        if s.token == token and slim == s then seatScene(s, DICT_SEAT, 'idle_cardgames', true) end
+    end)
+end
+
+local function tableConfig(id)
+    for _, c in ipairs(Config.Tables) do if c.id == id then return c end end
+end
+
+local function sendBar(s)
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx] })
+end
+
+local function slimKeys(s)
+    CreateThread(function()
+        local busy = false
+        local function run(fn) if busy then return end busy = true CreateThread(function() fn() busy = false end) end
+        while slim == s do
+            DisableAllControlActions(0)
+            for _, c in ipairs(KEEP) do EnableControlAction(0, c, true) end
+            for _, c in pairs(KEY) do EnableControlAction(0, c, true) end
+            if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end
+            local v, me = s.v, myRow(s.v)
+            if IsControlJustPressed(0, KEY.leave) then
+                run(close)
+                break
+            elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.right) then
+                s.idx = s.idx % #s.amounts + 1
+                sendBar(s)
+            elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.left) then
+                s.idx = (s.idx - 2) % #s.amounts + 1
+                sendBar(s)
+            elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.bet) then
+                run(function()
+                    local r = Callback.await('bet', 'main', s.amounts[s.idx])
+                    if r and r.ok then seatSeq(s, { { DICT_TCP, 'bet_ante' } }) else notify(L(r and r.err or 'err_generic')) end
+                end)
+            elseif v.phase == 'bet' and me and me.bet > 0 and IsControlJustPressed(0, KEY.clear) then
+                run(function() Callback.await('clear') end)
+            elseif v.phase == 'decide' and me and me.bet > 0 and not me.decided and (IsControlJustPressed(0, KEY.play) or IsControlJustPressed(0, KEY.fold)) then
+                local action = IsControlJustPressed(0, KEY.play) and 'play' or 'fold'
+                run(function()
+                    local r = Callback.await('act', action)
+                    if r and r.ok then seatSeq(s, { { DICT_TCP, action == 'play' and 'cards_play' or 'cards_fold' } }) else notify(L(r and r.err or 'err_generic')) end
+                end)
+            end
+            Wait(0)
+        end
+    end)
+end
+
+function slimOpen(v)
+    local me = myRow(v)
+    local s = { v = v, idx = 1, amounts = {}, slot = me and me.slot or 1 }
+    for _, m in ipairs({ 1, 2, 5, 10, 20 }) do
+        local n = v.min * m
+        if n <= v.max and s.amounts[#s.amounts] ~= n then s.amounts[#s.amounts + 1] = n end
+    end
+    s.pos, s.rot = chairPose(tableConfig(v.id), s.slot) -- nil when the prop is not found: the player then plays standing
+    slim, isOpen = s, true
+    if s.pos then seatSeq(s, { { DICT_SEAT, 'sit_enter_left' } }) end
+    sendBar(s)
+    slimKeys(s)
+end
+
+function slimUpdate(v)
+    if not slim then return end
+    slim.v = v
+    sendBar(slim)
+end
+
+function slimClose()
+    local s = slim
+    if not s then return end
+    slim = nil
+    local ped = PlayerPedId()
+    local old = s.scene
+    s.scene = nil
+    if s.pos and loadDict(DICT_SEAT) and GetAnimDuration(DICT_SEAT, 'sit_exit_left') > 0.0 then
+        local sc = CreateSynchronizedScene(s.pos.x, s.pos.y, s.pos.z, s.rot.x, s.rot.y, s.rot.z, 2)
+        TaskSynchronizedScene(ped, sc, DICT_SEAT, 'sit_exit_left', 2.0, -2.0, 13, 16, 2.0, 0)
+        SetTimeout(math.floor(math.min(GetAnimDuration(DICT_SEAT, 'sit_exit_left'), 4.0) * 1000), function()
+            DisposeSynchronizedScene(sc)
+            ClearPedTasks(ped)
+        end)
+    else
+        ClearPedTasks(ped)
+    end
+    if old then DisposeSynchronizedScene(old) end
 end
 
 ---------------------------------------------------------------- spots
@@ -482,4 +621,5 @@ AddEventHandler('onResourceStop', function(res)
     if isOpen then SetNuiFocusKeepInput(false) SetNuiFocus(false, false) end
     if blip and DoesBlipExist(blip) then RemoveBlip(blip) end
     for id in pairs(dealers) do removeDealer(id) end
+    if slim then slim = nil ClearPedTasks(PlayerPedId()) end
 end)

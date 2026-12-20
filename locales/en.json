@@ -88,5 +88,11 @@
   "pay_three": "3 in a row, times your bet",
   "pay_two_cherries": "Any 2 cherries",
   "sound_on": "Sound on",
-  "sound_off": "Sound off"
+  "sound_off": "Sound off",
+  "key_amount": "Ante amount",
+  "key_bet": "Place ante",
+  "key_clear": "Take bet back",
+  "key_play": "Play (raise)",
+  "key_fold": "Fold",
+  "key_leave": "Stand up"
 }

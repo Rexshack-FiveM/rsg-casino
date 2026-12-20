@@ -88,5 +88,11 @@
   "pay_three": "3 op een rij, keer je inzet",
   "pay_two_cherries": "Elke 2 kersen",
   "sound_on": "Geluid aan",
-  "sound_off": "Geluid uit"
+  "sound_off": "Geluid uit",
+  "key_amount": "Inzetbedrag",
+  "key_bet": "Inzetten",
+  "key_clear": "Inzet terugnemen",
+  "key_play": "Spelen (verhogen)",
+  "key_fold": "Passen",
+  "key_leave": "Opstaan"
 }
