@@ -984,19 +984,17 @@ end
 
 -- A camera above the layout and the mouse as the cursor, as in the game: the screen position of the mouse is turned into a ray from the
 -- camera, cut with the table top, and the closest spot of the layout becomes the target.
--- The game's own numbers (casinoroulette, the cursor of the betting view): the whole screen is the rectangle x -0.14..1.09, y -0.03..0.67 of the
--- layout (measured from the layout's corner, which is at -0.097/-0.42 on the table), the mouse position (controls 239/240, y turned round) is
--- mapped onto it in a straight line, and the closest bet to that point is the target. The camera looks straight down and is moved until that
--- rectangle just fills the screen.
-local RL_RECT = { x0 = -0.14, y0 = -0.03, x1 = 1.09, y1 = 0.67 }
+-- The layout camera looks straight down at the layout and is moved until the layout (with a margin) just fills the screen width. This
+-- does not depend on how the game counts the field of view: the fit measures where the layout really lands on the screen.
+local RL_VIEW = { x0 = -0.2, x1 = 1.2, cx = 0.5, cy = 0.2 } -- layout coordinates (from its corner at -0.097/-0.42 on the table)
 
 local function rlCamOn(s)
     if s.cam or s.camOff then return end
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    local cx, cy = (RL_RECT.x0 + RL_RECT.x1) / 2 - 0.097, (RL_RECT.y0 + RL_RECT.y1) / 2 - 0.42
-    local d = 0.75
-    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, cx, cy, 0.947 + d)
+    local ox, oy = RL_VIEW.cx - 0.097, RL_VIEW.cy - 0.42
+    local d = 0.9
+    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, ox, oy, 0.947 + d)
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
     SetCamCoord(cam, pos.x, pos.y, pos.z)
     SetCamRot(cam, -90.0, 0.0, h, 2) -- screen right is the layout's x, screen up its y
@@ -1005,26 +1003,24 @@ local function rlCamOn(s)
     RenderScriptCams(true, true, 700, true, false)
     s.cam = cam
     s.mx, s.my = nil, nil
-    -- fit: move the camera up or down until the rectangle fills the screen (this does not depend on how the game counts the field of view)
     CreateThread(function()
         Wait(800)
         for _ = 1, 12 do
             if s.cam ~= cam then return end
-            local function pr(lx, ly)
-                local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx - 0.097, ly - 0.42, 0.947)
-                local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
-                return on, sx, sy
+            local function pr(lx)
+                local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx - 0.097, oy, 0.947)
+                local on, sx = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
+                return on, sx
             end
-            local on1, ax, ay = pr(RL_RECT.x0, RL_RECT.y0)
-            local on2, bx, by = pr(RL_RECT.x1, RL_RECT.y1)
-            local fw, fh = math.abs(bx - ax), math.abs(by - ay)
-            if on1 and on2 and fw > 0.01 and fh > 0.01 then
-                local f = math.max(fw, fh)
-                if math.abs(f - 1.0) < 0.02 then break end
-                d = d * f
-                local np = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, cx, cy, 0.947 + d)
+            local on1, ax = pr(RL_VIEW.x0)
+            local on2, bx = pr(RL_VIEW.x1)
+            local fw = math.abs((bx or 0) - (ax or 0))
+            if on1 and on2 and fw > 0.01 then
+                if math.abs(fw - 1.0) < 0.02 then break end
+                d = d * fw
+                local np = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, ox, oy, 0.947 + d)
                 SetCamCoord(cam, np.x, np.y, np.z)
-                dbg(('layout camera fit: the layout fills %.2f x %.2f of the screen, height now %.2f m'):format(fw, fh, d))
+                dbg(('layout camera fit: the view fills %.2f of the screen width, height now %.2f m'):format(fw, d))
             end
             Wait(100)
         end
@@ -1043,22 +1039,26 @@ local rlCursor -- below
 local RL_CELLS = {}
 for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
 
--- Moves the target to the bet closest to the mouse; true when the target changed.
+-- Moves the target to the bet closest to the mouse on the screen (the engine projects every bet; the mouse is controls 239/240, as in the game).
 local function rlAim(s)
     local nx, ny = GetDisabledControlNormal(0, 239), GetDisabledControlNormal(0, 240)
-    if nx == s.mx and ny == s.my then return false end
-    s.mx, s.my = nx, ny
-    local lx = RL_RECT.x0 + nx * (RL_RECT.x1 - RL_RECT.x0)
-    local ly = RL_RECT.y0 + (1.0 - ny) * (RL_RECT.y1 - RL_RECT.y0)
-    local best, bd = nil, 1e9
+    local cfg = tableConfig(s.v.id)
+    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
+    local w, hh = GetActiveScreenResolution()
+    local best, bd, bx, by = nil, 1e9
     for _, cell in ipairs(RL_CELLS) do
-        local sx, sy = rlSpot(cell.key)
-        local dd = (sx + 0.097 - lx) ^ 2 + (sy + 0.42 - ly) ^ 2
-        if dd < bd then best, bd = cell, dd end
+        local lx, ly = rlSpot(cell.key)
+        local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947)
+        local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
+        if on then
+            if Config.Debug then DrawRect(sx, sy, 0.004, 0.007, 255, 255, 0, 255) end -- debug: where every bet is on the screen
+            local dd = ((sx - nx) * w / hh) ^ 2 + (sy - ny) ^ 2
+            if dd < bd then best, bd, bx, by = cell, dd, sx, sy end
+        end
     end
     if Config.Debug and GetGameTimer() > (s.dbgAt or 0) then
         s.dbgAt = GetGameTimer() + 1000
-        print(('[rsg-casino] aim: mouse %.2f/%.2f -> layout %.3f/%.3f -> %s'):format(nx, ny, lx, ly, best and best.key or '?'))
+        print(('[rsg-casino] aim: mouse %.2f/%.2f -> %s at %.2f/%.2f'):format(nx, ny, best and best.key or '?', bx or -1, by or -1))
     end
     s.hit = nil
     if best and (best.r ~= s.cr or best.c ~= s.cc) then s.cr, s.cc = best.r, best.c return true end
@@ -1079,6 +1079,11 @@ local function rlLabel(key)
 end
 
 function rlCursor(s)
+    if s.v.phase ~= 'bet' then -- no ghost chip once the bets are closed
+        if s.ghost and DoesEntityExist(s.ghost) then DeleteEntity(s.ghost) end
+        s.ghost = nil
+        return
+    end
     local row = RL_ROWS[s.cr]
     local col = math.max(1, math.min(s.cc, #row))
     s.key = row[col]
