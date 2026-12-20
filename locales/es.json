@@ -125,7 +125,7 @@
   "err_wheel_wait": "Aún no puedes girar la rueda",
   "wheel_won_car": "¡Has ganado el %s!",
   "target_horse": "Apostar a los caballos",
-  "horse_help": "Flechas: mover, Enter: elegir, Y: apuesta máxima, Retroceso: volver o salir",
+  "horse_help": "Q / E o rueda del ratón: cambiar apuesta, Enter: elegir, Y: apuesta máxima, Retroceso: volver o salir",
   "horse_won": "¡Tu caballo ganó! Ganas %s fichas",
   "horse_lost": "Tu caballo no ganó esta vez"
 }

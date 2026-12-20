@@ -125,7 +125,7 @@
   "err_wheel_wait": "Nu poți învârti încă roata",
   "wheel_won_car": "Ai câștigat %s!",
   "target_horse": "Pariază pe cai",
-  "horse_help": "Săgeți: mișcare, Enter: alege, Y: miza maximă, Backspace: înapoi sau ieșire",
+  "horse_help": "Q / E sau rotița mouse-ului: schimbă miza, Enter: alege, Y: miza maximă, Backspace: înapoi sau ieșire",
   "horse_won": "Calul tău a câștigat! Câștigi %s jetoane",
   "horse_lost": "Calul tău nu a câștigat de data aceasta"
 }

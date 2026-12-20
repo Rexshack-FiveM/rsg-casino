@@ -125,7 +125,7 @@
   "err_wheel_wait": "Je kunt het rad nog niet draaien",
   "wheel_won_car": "Je hebt de %s gewonnen!",
   "target_horse": "Op paarden wedden",
-  "horse_help": "Pijltjestoetsen: bewegen, Enter: kiezen, Y: hoogste inzet, Backspace: terug of weggaan",
+  "horse_help": "Q / E of muiswiel: inzet wijzigen, Enter: kiezen, Y: hoogste inzet, Backspace: terug of weggaan",
   "horse_won": "Je paard heeft gewonnen! Je wint %s fiches",
   "horse_lost": "Je paard heeft deze keer niet gewonnen"
 }

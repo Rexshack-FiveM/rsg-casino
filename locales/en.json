@@ -125,7 +125,7 @@
   "err_wheel_wait": "You can't spin the wheel yet",
   "wheel_won_car": "You won the %s!",
   "target_horse": "Bet on the horses",
-  "horse_help": "Arrow keys: move, Enter: select, Y: biggest bet, Backspace: back or leave",
+  "horse_help": "Q / E or mouse wheel: change bet, Enter: select, Y: biggest bet, Backspace: back or leave",
   "horse_won": "Your horse won! You win %s chips",
   "horse_lost": "Your horse did not win this time"
 }

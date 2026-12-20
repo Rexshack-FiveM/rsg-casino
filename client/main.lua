@@ -2019,6 +2019,17 @@ local function useHorses()
                         selecting = false
                     end)
                 end
+                if hr.screen == 3 then -- Q / E (LB / RB) or the mouse wheel change the bet without moving the highlight
+                    local dir = 0
+                    if IsDisabledControlJustPressed(2, 205) or IsControlJustPressed(2, 205) or IsDisabledControlJustPressed(0, 242) then dir = -1 end
+                    if IsDisabledControlJustPressed(2, 206) or IsControlJustPressed(2, 206) or IsDisabledControlJustPressed(0, 241) then dir = 1 end
+                    if dir ~= 0 then
+                        local nb = hr.bet + dir * (dir > 0 and hrStep(hr.bet) or hrStep(hr.bet - 1))
+                        local top = math.min(hr.max, hr.chips)
+                        hr.bet = math.max(hr.min, math.min(nb, top >= hr.min and top or hr.min))
+                        hrValues(hr.console, true)
+                    end
+                end
                 if IsControlJustPressed(2, 204) and hr.screen == 3 then -- Y: the biggest bet you can afford
                     local top = math.min(hr.max, hr.chips)
                     hr.bet = math.max(hr.min, top - (top >= 1000 and top % 500 or top % 100))

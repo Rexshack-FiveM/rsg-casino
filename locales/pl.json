@@ -125,7 +125,7 @@
   "err_wheel_wait": "Nie możesz jeszcze zakręcić kołem",
   "wheel_won_car": "Wygrałeś %s!",
   "target_horse": "Obstawiaj konie",
-  "horse_help": "Strzałki: ruch, Enter: wybór, Y: największy zakład, Backspace: wróć lub wyjdź",
+  "horse_help": "Q / E lub kółko myszy: zmień zakład, Enter: wybór, Y: największy zakład, Backspace: wróć lub wyjdź",
   "horse_won": "Twój koń wygrał! Wygrywasz %s żetonów",
   "horse_lost": "Twój koń tym razem nie wygrał"
 }
