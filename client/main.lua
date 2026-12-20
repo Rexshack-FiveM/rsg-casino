@@ -1468,6 +1468,71 @@ AddEventHandler('onResourceStop', function(res)
     for _, o in pairs(tableProps) do if o ~= -1 and DoesEntityExist(o) then DeleteEntity(o) end end
 end)
 
+---------------------------------------------------------------- Video wall
+-- The game plays its playlists on the render target CasinoScreen_01, linked to the prop vw_vwint01_video_overlay (am_mp_casino)
+local wallId, wallTarget, wallWinUntil, wallList = nil, 'CasinoScreen_01', 0, nil
+
+local function wallPlaylist()
+    local W = Config.Walls
+    if wallWinUntil > GetGameTimer() then return 'CASINO_WIN_PL' end
+    if W.playlist ~= 'auto' then return W.playlist end
+    local m = tonumber(os.date('%m'))
+    if m == 10 then return 'CASINO_HLW_PL' end
+    if m == 12 or m == 1 then return 'CASINO_SNWFLK_PL' end
+    return 'CASINO_DIA_PL'
+end
+
+local function wallRelease()
+    if wallId then
+        if IsNamedRendertargetRegistered(wallTarget) then ReleaseNamedRendertarget(wallTarget) end
+        SetTvChannel(-1)
+        wallId, wallList = nil, nil
+    end
+end
+
+local function wallWin()
+    if Config.Walls and Config.Walls.enabled and wallId then wallWinUntil = GetGameTimer() + (Config.Walls.winSeconds or 12) * 1000 end
+end
+
+CreateThread(function()
+    local W = Config.Walls
+    local P = Config.Podium
+    if not (W and W.enabled and P) then return end
+    while true do
+        local wait = 1500
+        local dist = #(GetEntityCoords(PlayerPedId()) - P.coords)
+        if dist < (W.range or 90.0) then
+            if not wallId then
+                RequestStreamedTextureDict('Prop_Screen_Vinewood', false)
+                if not IsNamedRendertargetRegistered(wallTarget) then RegisterNamedRendertarget(wallTarget, false) end
+                if not IsNamedRendertargetLinked(GetHashKey('vw_vwint01_video_overlay')) then LinkNamedRendertarget(GetHashKey('vw_vwint01_video_overlay')) end
+                local id = GetNamedRendertargetRenderId(wallTarget)
+                if id and id ~= -1 and HasStreamedTextureDictLoaded('Prop_Screen_Vinewood') then wallId = id dbg('video wall on', id) end
+            end
+            if wallId then
+                local want = wallPlaylist()
+                if want ~= wallList then
+                    wallList = want
+                    SetTvChannelPlaylist(0, want, true)
+                    SetTvAudioFrontend(false)
+                    SetTvVolume(W.volume or -100.0)
+                    SetTvChannel(0)
+                end
+                wait = 0
+                SetTextRenderId(wallId)
+                SetScriptGfxDrawOrder(4)
+                SetScriptGfxDrawBehindPausemenu(true)
+                DrawSpriteNamedRendertarget('Prop_Screen_Vinewood', 'BG_Wall_Colour_4x4', 0.25, 0.5, 0.5, 1.0, 0.0, 255, 255, 255, 255, 0)
+                DrawTvChannel(0.5, 0.5, 1.0, 1.0, 0.0, 255, 255, 255, 255)
+                SetTextRenderId(GetDefaultScriptRendertargetRenderId())
+            end
+        elseif wallId then
+            wallRelease()
+        end
+        Wait(wait)
+    end
+end)
+
 ---------------------------------------------------------------- Podium car
 -- The game's podium (vw_prop_vw_casino_podium_01a) lies in the map; its script attaches the prize car to it and turns the podium by 4 degrees
 -- a second. Here the car is a local, locked display model, made while the player is near and removed when they leave.
@@ -1664,6 +1729,7 @@ local function useWheel()
             local t0 = GetGameTimer()
             while turning and GetGameTimer() - t0 < 20000 do Wait(50) end
             wheelClip(dict, r.big and 'Win_Big' or 'Win', false, 6)
+            if r.big then wallWin() end
             sound('DLC_VW_WIN_CHIPS')
             SendNUIMessage({ action = 'wheel', labels = labels, kind = r.kind, amount = r.amount, item = r.item })
             wheelClip(dict, 'Exit_to_Standing', false, 5)
@@ -1763,5 +1829,6 @@ AddEventHandler('onResourceStop', function(res)
     if slim then slim = nil ClearPedTasks(PlayerPedId()) end
     if wheelObj and wheelOwned and DoesEntityExist(wheelObj) then DeleteEntity(wheelObj) end
     podiumClear()
+    wallRelease()
     if wheelBusy then ClearPedTasks(PlayerPedId()) end
 end)

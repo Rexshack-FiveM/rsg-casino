@@ -141,3 +141,12 @@ Config.Podium = {
     colour = { 12, 12 }, -- primary and secondary colour index (12 = black, 111 = white, 27 = red)
     spin = 4.0, -- degrees per second, as in the game
 }
+
+-- The big video screen in the main hall (the game's CasinoScreen_01 render target): it plays the casino loop and the win video
+Config.Walls = {
+    enabled = true,
+    range = 90.0,           -- metres from the podium within which the screen is drawn (nothing runs outside it)
+    playlist = 'auto',      -- 'auto' = Halloween in October, snowflakes in December/January, else the diamond loop; or CASINO_DIA_PL, CASINO_HLW_PL, CASINO_SNWFLK_PL
+    winSeconds = 12,        -- how long the win video plays after a big Lucky Wheel prize
+    volume = -100.0,        -- the game keeps the screen silent
+}
