@@ -152,7 +152,9 @@ local SUIT_KEY = { S = 'spd', H = 'hrt', D = 'dia', C = 'club' }
 local RANK_KEY = { A = 'ace', J = 'jack', Q = 'queen', K = 'king' }
 local RANDOM_SUITS = { 'spd', 'hrt', 'dia', 'club' }
 local RANDOM_RANKS = { '02', '03', '04', '05', '06', '07', '08', '09', '10', 'jack', 'queen', 'king', 'ace' }
-local function cardModel(text)
+local function dbg(...) if Config.Debug then print('[rsg-casino]', ...) end end
+-- Model names to try for a card: the casino card props, then the older "char" set.
+local function cardModels(text)
     local suit, rank
     if type(text) == 'string' and #text >= 2 then
         suit = SUIT_KEY[text:sub(-1)]
@@ -162,22 +164,32 @@ local function cardModel(text)
     if not suit or not rank or rank:find('%?') then
         suit, rank = RANDOM_SUITS[math.random(4)], RANDOM_RANKS[math.random(13)]
     end
-    return GetHashKey(('vw_prop_cas_card_%s_%s'):format(suit, rank))
+    local alt = ({ ace = 'a_a', jack = 'j_a', queen = 'q_a', king = 'k_a' })[rank] or (rank .. 'a')
+    return { ('vw_prop_cas_card_%s_%s'):format(suit, rank), ('vw_prop_vw_%s_char_%s'):format(suit, alt) }
 end
 local CARD_KEYS = { 'a', 'b', 'c' }
 
-local function spawnCard(model, x, y, z, rot)
-    if not IsModelInCdimage(model) then return nil end
-    RequestModel(model)
-    local n = 0
-    while not HasModelLoaded(model) and n < 40 do Wait(50) n = n + 1 end
-    if not HasModelLoaded(model) then return nil end
-    local obj = CreateObject(model, x, y, z, false, false, false)
-    SetModelAsNoLongerNeeded(model)
-    if not obj or obj == 0 then return nil end
-    SetEntityCollision(obj, false, false)
-    if rot then SetEntityRotation(obj, rot.x, rot.y, rot.z, 2, true) end
-    return obj
+local function spawnCard(names, x, y, z, rot)
+    for _, name in ipairs(names) do
+        local model = GetHashKey(name)
+        if IsModelInCdimage(model) then
+            RequestModel(model)
+            local n = 0
+            while not HasModelLoaded(model) and n < 40 do Wait(50) n = n + 1 end
+            if HasModelLoaded(model) then
+                local obj = CreateObject(model, x, y, z, false, false, false)
+                SetModelAsNoLongerNeeded(model)
+                if obj and obj ~= 0 then
+                    SetEntityCollision(obj, false, false)
+                    if rot then SetEntityRotation(obj, rot.x, rot.y, rot.z, 2, true) end
+                    return obj
+                end
+            end
+        else
+            dbg('card model not found:', name)
+        end
+    end
+    return nil
 end
 
 local function clearCards(d)
@@ -194,7 +206,8 @@ local function ensureCards(d, key, texts)
     local o = d.cfg.scene.coords
     local set = {}
     for i = 1, 3 do
-        local obj = spawnCard(cardModel(texts and texts[i]), o.x, o.y, o.z + 0.914)
+        local obj = spawnCard(cardModels(texts and texts[i]), o.x, o.y, o.z + 0.914)
+        if not obj then dbg('card prop not created for', key, i) end
         set[i] = { obj = obj }
     end
     d.cards[key] = set
@@ -210,7 +223,7 @@ local function reskinCards(d, key, texts)
         if p and p.obj and DoesEntityExist(p.obj) and texts[i] and texts[i] ~= '??' then
             local pos, rot = GetEntityCoords(p.obj), GetEntityRotation(p.obj, 2)
             DeleteEntity(p.obj)
-            p.obj = spawnCard(cardModel(texts[i]), pos.x, pos.y, pos.z, rot)
+            p.obj = spawnCard(cardModels(texts[i]), pos.x, pos.y, pos.z, rot)
             if p.obj then FreezeEntityPosition(p.obj, true) end
         end
     end
@@ -458,6 +471,7 @@ local function seatScene(s, dict, clip, loop, cards)
             end
         end
         if #s.active > 0 then s.props = true end
+        dbg(('%s: %d of 3 own card props animated'):format(clip, #s.active))
     end
     return GetAnimDuration(dict, clip)
 end
@@ -489,7 +503,7 @@ local function tableConfig(id)
 end
 
 local function sendBar(s)
-    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx] })
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], showCards = not s.props })
 end
 
 local function slimKeys(s)
@@ -569,7 +583,9 @@ function slimUpdate(v)
                     while slim == s and s.v.phase == 'decide' and d and d.playing and n < 400 do Wait(100) n = n + 1 end
                     if slim ~= s or s.v.phase ~= 'decide' then return end
                     s.token = (s.token or 0) + 1
-                    local len = seatScene(s, DICT_TCP, 'cards_idle', true, ownCards(s))
+                    local own = ownCards(s)
+                    if not own then dbg('no card props for chair', s.slot, '(dealer ped missing or clips missing)') end
+                    local len = seatScene(s, DICT_TCP, 'cards_idle', true, own)
                     if len > 0.0 then sendBar(s) end
                 end)
             end

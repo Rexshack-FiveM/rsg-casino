@@ -1,6 +1,7 @@
 Config = {}
 
 -- Chips are an item in rsg-inventory (created automatically). One chip is worth Config.ChipValue dollars at the cage.
+Config.Debug = true -- prints what the card props and seat scenes do to the F8 console (turn off once poker works)
 Config.ChipItem = 'casino_chip'
 Config.ChipValue = 1
 Config.PayFrom = { 'cash', 'bank' } -- accounts tried, in order, when buying chips

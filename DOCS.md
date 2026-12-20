@@ -80,7 +80,7 @@ Three card poker has no window any more. Using the table sits the player on a ch
 - Not tested in game: the chair pose and the sit clips (which of `sit_enter_left` or the side variants fits each chair is a guess, all chairs use `sit_enter_left`), the exit, and the key bindings.
 
 ### Your cards are on the table (v1.6.1)
-The bar no longer shows your cards. After the dealer has dealt, your own three card props (the real faces, made when they are dealt) are picked up with the player clip `cards_idle` and its `_card_a/b/c` prop clips, in the chair's scene. Play uses `cards_play` and fold `cards_fold` the same way, and the cards stay where the clip leaves them. The bar never shows cards. Not tested in game: whether the cards come up in view, and the timing after the deal.
+The bar no longer shows your cards. After the dealer has dealt, your own three card props (the real faces, made when they are dealt) are picked up with the player clip `cards_idle` and its `_card_a/b/c` prop clips, in the chair's scene. Play uses `cards_play` and fold `cards_fold` the same way, and the cards stay where the clip leaves them. The bar only shows your cards when the card props could not be animated. Not tested in game: whether the cards come up in view, and the timing after the deal.
 
 ### v1.6.2 fixes
 - The female dealer's clips (card clips too) start with `female_`: the card props were looked up without it, so with a female dealer no cards were made. Fixed.
@@ -88,3 +88,8 @@ The bar no longer shows your cards. After the dealer has dealt, your own three c
 - Stand up is control 194 (Backspace) instead of 177, which also fires on the right mouse button and Esc.
 - A new round puts the player back to the idle sit, since the old cards are gone.
 - An error in the seated keys or animations is printed to the F8 console (`[rsg-casino] ...`) and no longer ends the game.
+
+### v1.6.3
+- The bar shows your cards again, but only as a fallback when none of your three card props could be animated (so you can always play). When the props work, the bar shows no cards.
+- Each card tries the casino model `vw_prop_cas_card_<suit>_<rank>` first and then the older `vw_prop_vw_<suit>_char_<rank>` set.
+- `Config.Debug` (default true while poker is tested) prints to the F8 console: card models not found, card props not created, and how many of your 3 props a clip animated. Turn it off once poker works.
