@@ -315,7 +315,10 @@ local function runSeq(d, steps)
 end
 
 local function say(d, line)
-    if Config.Dealers.Speech and d and DoesEntityExist(d.ped) then PlayPedAmbientSpeechNative(d.ped, line, 'SPEECH_PARAMS_FORCE') end
+    if not (Config.Dealers.Speech and d and DoesEntityExist(d.ped)) then return end
+    -- the female dealer needs her voice named, the ambient speech alone stays silent for her
+    if d.prefix ~= '' and d.voice then PlayPedAmbientSpeechWithVoiceNative(d.ped, line, d.voice, 'SPEECH_PARAMS_FORCE_NORMAL', false)
+    else PlayPedAmbientSpeechNative(d.ped, line, 'SPEECH_PARAMS_FORCE') end
 end
 
 -- Card spots from the game's decompiled blackjack script: offsets from the table origin (x, y, z) and a yaw added to the table heading.
@@ -491,8 +494,10 @@ local function spawnDealer(t)
     -- the game gives every dealer a voice group, without one the ped says nothing
     local voices = female and { 'S_F_Y_Casino_01_ASIAN_01', 'S_F_Y_Casino_01_ASIAN_02', 'S_F_Y_Casino_01_LATINA_01', 'S_F_Y_Casino_01_LATINA_02' }
         or { 'S_M_Y_Casino_01_WHITE_01', 'S_M_Y_Casino_01_ASIAN_01', 'S_M_Y_Casino_01_ASIAN_02' }
-    SetPedVoiceGroup(ped, GetHashKey(voices[math.random(#voices)]))
-    local d = { ped = ped, prefix = female and 'female_' or '', cfg = t }
+    local voice = voices[math.random(#voices)]
+    SetPedVoiceGroup(ped, GetHashKey(voice))
+    SetAmbientVoiceName(ped, voice)
+    local d = { ped = ped, voice = voice, prefix = female and 'female_' or '', cfg = t }
     dealers[t.id] = d
     if t.scene then playScene(d, 'idle', true) else playDealer(d, DICT_SHARED, 'idle', 1) end
 end
