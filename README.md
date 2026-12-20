@@ -53,3 +53,6 @@ Three card poker has no window now: you sit at the table and play with a small b
 Blackjack works like three card poker: no window. You sit on the table's chair (the chair bone of the table prop, like the game), the dealer plays the game's own clips (deal to each chair and to himself, hit, turn the hole card, reactions) at the game's real table positions, and the cards and chips are real props on the game's own spots. A small bar shows the table, your chips, bet and total, with the keys: arrows and Enter to bet, Q to take the bet back, E hit, X stand, Z double down (first two cards only), Backspace to stand up. Hit, stand and double are ignored while the dealer is still dealing. Not tested in game.
 - The tables seat 4 (the game's chairs). `Config.Timing` `BjDealBase`/`BjDealSeat` (the deal), `BjReveal` (hole card) and `BjHit` (each dealer card) are guesses: with `Config.Debug` the dealer prints how long the clips took, set the timings from that.
 
+
+## Roulette tables (1.8.1)
+The six roulette tables of the game's casino are spawned by the script (the game does that itself). Roulette still uses the window; seating, the dealer and the wheel come next. Not tested in game.

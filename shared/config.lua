@@ -57,8 +57,20 @@ Config.Tables = {
       scene = { coords = vector3(1129.4065, 262.3578, -52.041), heading = 135.31 } },
     { id = 'bj4', game = 'blackjack', label = 'Blackjack 4', coords = vector3(1144.429, 247.335, -52.041), seats = 4, min = 100, max = 20000,
       scene = { coords = vector3(1144.4291, 247.3352, -52.041), heading = 135.31 } },
-    { id = 'rl1', game = 'roulette',  label = 'Roulette 1',  coords = vector3(1144.2, 268.3, -52.84), seats = 8, min = 5,   max = 5000 },
-    { id = 'rl2', game = 'roulette',  label = 'Roulette 2',  coords = vector3(1150.0, 262.3, -52.84), seats = 8, min = 25,  max = 20000 },
+    -- Roulette: the game's own six roulette tables. The game's script creates the table props itself (they are not part of the interior),
+    -- so the client does too: prop = { model, tint, room } is what it uses (tables 1 and 2 are the 01 model, 3 to 6 the 01b model).
+    { id = 'rl1', game = 'roulette', label = 'Roulette 1', coords = vector3(1144.8137, 268.2634, -52.8409), seats = 8, min = 5, max = 5000,
+      scene = { coords = vector3(1144.8137, 268.2634, -52.8409), heading = -135 }, prop = { model = 'vw_prop_casino_roulette_01', tint = 0, room = 'rm_GamingFloor_03' } },
+    { id = 'rl2', game = 'roulette', label = 'Roulette 2', coords = vector3(1150.3547, 262.7224, -52.8409), seats = 8, min = 25, max = 20000,
+      scene = { coords = vector3(1150.3547, 262.7224, -52.8409), heading = 45 }, prop = { model = 'vw_prop_casino_roulette_01', tint = 0, room = 'rm_GamingFloor_03' } },
+    { id = 'rl3', game = 'roulette', label = 'Roulette 3', coords = vector3(1133.9583, 262.1071, -52.0409), seats = 8, min = 10, max = 2500,
+      scene = { coords = vector3(1133.9583, 262.1071, -52.0409), heading = 135 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
+    { id = 'rl4', game = 'roulette', label = 'Roulette 4', coords = vector3(1129.5952, 267.2637, -52.0409), seats = 8, min = 50, max = 10000,
+      scene = { coords = vector3(1129.5952, 267.2637, -52.0409), heading = -45 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
+    { id = 'rl5', game = 'roulette', label = 'Roulette 5', coords = vector3(1144.6178, 252.2411, -52.0409), seats = 8, min = 100, max = 20000,
+      scene = { coords = vector3(1144.6178, 252.2411, -52.0409), heading = -45 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
+    { id = 'rl6', game = 'roulette', label = 'Roulette 6', coords = vector3(1148.9808, 247.0846, -52.0409), seats = 8, min = 250, max = 50000,
+      scene = { coords = vector3(1148.9808, 247.0846, -52.0409), heading = 135 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
     -- Three card poker: the four tables of the game's own casino. coords/heading are the origin and rotation the game uses for its dealer
     -- scenes (read from the decompiled three_card_poker script), so the dealer's animations line up with the table. 4 seats each.
     { id = 'tc1', game = 'threecard', label = 'Three Card Poker 1', coords = vector3(1133.74, 266.6947, -52.0409), seats = 4, min = 10, max = 2000, scene = { coords = vector3(1133.74, 266.6947, -52.0409), heading = -45.0 } },

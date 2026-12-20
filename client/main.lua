@@ -519,7 +519,7 @@ CreateThread(function()
     while true do
         local pos = GetEntityCoords(PlayerPedId())
         for _, t in ipairs(Config.Tables) do
-            local spot = t.scene or t.dealer
+            local spot = t.game ~= 'roulette' and (t.scene or t.dealer) -- no roulette dealer yet
             if spot then
                 local near = #(pos - spot.coords) <= Config.Dealers.SpawnDistance
                 local d = dealers[t.id]
@@ -904,6 +904,58 @@ function slimClose()
     end
     if old then DisposeSynchronizedScene(old) end
 end
+
+---------------------------------------------------------------- table props
+-- The game's script creates the roulette tables itself (only when there is none near the spot), with a tint and forced into the
+-- gaming floor room of the interior. The same here, locally, while the player is near.
+local tableProps = {}
+CreateThread(function()
+    while true do
+        local pos = GetEntityCoords(PlayerPedId())
+        for _, t in ipairs(Config.Tables) do
+            if t.prop and t.scene then
+                local c = t.scene.coords
+                local near = #(pos - c) <= Config.Dealers.SpawnDistance
+                local obj = tableProps[t.id]
+                if near and not obj then
+                    local model = GetHashKey(t.prop.model)
+                    if IsModelInCdimage(model) then
+                        RequestModel(model)
+                        local n = 0
+                        while not HasModelLoaded(model) and n < 60 do Wait(50) n = n + 1 end
+                        if HasModelLoaded(model) then
+                            local there = GetClosestObjectOfType(c.x, c.y, c.z, 1.0, model, false, false, false)
+                            if there and there ~= 0 and DoesEntityExist(there) then
+                                tableProps[t.id] = -1 -- the interior already has one
+                            else
+                                local o = CreateObjectNoOffset(model, c.x, c.y, c.z, false, false, false)
+                                if o and o ~= 0 then
+                                    SetEntityHeading(o, t.scene.heading + 0.0)
+                                    SetObjectTintIndex(o, t.prop.tint or 0)
+                                    FreezeEntityPosition(o, true)
+                                    local interior = GetInteriorAtCoords(c.x, c.y, c.z)
+                                    if interior and interior ~= 0 and t.prop.room then ForceRoomForEntity(o, interior, GetHashKey(t.prop.room)) end
+                                    tableProps[t.id] = o
+                                    dbg('table prop created:', t.id, t.prop.model)
+                                end
+                            end
+                            SetModelAsNoLongerNeeded(model)
+                        else dbg('table model did not load:', t.prop.model) end
+                    else dbg('table model not found:', t.prop.model) end
+                elseif not near and obj then
+                    if obj ~= -1 and DoesEntityExist(obj) then DeleteEntity(obj) end
+                    tableProps[t.id] = nil
+                end
+            end
+        end
+        Wait(1500)
+    end
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for _, o in pairs(tableProps) do if o ~= -1 and DoesEntityExist(o) then DeleteEntity(o) end end
+end)
 
 ---------------------------------------------------------------- spots
 -- Every place the player can use: the cage, the slot machines and the tables.
