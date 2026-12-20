@@ -376,8 +376,11 @@ local function bjCard(d, key, i, text, faceDown)
         at, yaw = spots[n], BJ_YAW[chair][n]
     end
     local pos = GetOffsetFromCoordAndHeadingInWorldCoords(o.x, o.y, o.z, h, at[1], at[2], at[3])
-    local obj = spawnCard(cardModels(text), pos.x, pos.y, pos.z, { x = faceDown and 180.0 or 0.0, y = 0.0, z = h + yaw })
+    -- the game's blackjack uses the vw_prop_vw_<suit>_char_<rank> cards (not the vw_prop_cas_card_ ones of poker): they lie flat as made
+    local names = cardModels(text)
+    local obj = spawnCard({ names[2], names[1] }, pos.x, pos.y, pos.z, { x = faceDown and 180.0 or 0.0, y = 0.0, z = h + yaw })
     if not obj then dbg('blackjack card prop not created:', key, i, text) return end
+    dbg(('blackjack card %s #%d %s at %.2f %.2f %.2f'):format(key, i, tostring(text), pos.x, pos.y, pos.z))
     FreezeEntityPosition(obj, true)
     if d.bj ~= b then DeleteEntity(obj) return end -- the table was cleared while the model loaded
     b.objs[tag] = obj
