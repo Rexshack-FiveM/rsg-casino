@@ -8,3 +8,10 @@ CREATE TABLE IF NOT EXISTS rsg_casino_wheel (
     last_spin BIGINT NOT NULL DEFAULT 0,
     spins INT NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS rsg_casino_wheel_cars (
+    citizenid VARCHAR(50) NOT NULL,
+    model VARCHAR(40) NOT NULL,
+    won INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (citizenid, model)
+);

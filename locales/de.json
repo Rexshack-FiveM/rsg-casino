@@ -122,5 +122,6 @@
   "wheel_won_cash": "Du hast $%s gewonnen",
   "wheel_won_item": "Du hast %s x %s gewonnen",
   "wheel_title": "Glücksrad",
-  "err_wheel_wait": "Du kannst das Rad noch nicht drehen"
+  "err_wheel_wait": "Du kannst das Rad noch nicht drehen",
+  "wheel_won_car": "Du hast den %s gewonnen!"
 }

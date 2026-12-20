@@ -122,5 +122,6 @@
   "wheel_won_cash": "Je hebt $%s gewonnen",
   "wheel_won_item": "Je hebt %s x %s gewonnen",
   "wheel_title": "Rad van Fortuin",
-  "err_wheel_wait": "Je kunt het rad nog niet draaien"
+  "err_wheel_wait": "Je kunt het rad nog niet draaien",
+  "wheel_won_car": "Je hebt de %s gewonnen!"
 }

@@ -36,11 +36,29 @@ Callback.register('wheelSpin', function(src)
     local idx = pick()
     local seg = W.segments[idx]
     local given = true
+    local carLabel
+    if seg.kind == 'car' then
+        local P = Config.Podium
+        local plate
+        -- one car of each model per character: the claim is a row that can only be inserted once
+        if GetResourceState('rsg-dealership') == 'started' and (MySQL.update.await('INSERT IGNORE INTO rsg_casino_wheel_cars (citizenid, model, won) VALUES (?, ?, ?)', { cid, P.model, now }) or 0) > 0 then
+            plate = exports['rsg-dealership']:GiveVehicle(src, P.model, 'casino wheel')
+            if not plate then MySQL.update.await('DELETE FROM rsg_casino_wheel_cars WHERE citizenid = ? AND model = ?', { cid, P.model }) end
+        end
+        if plate then
+            carLabel = P.label or P.model
+            seg = { kind = 'car', amount = 1, item = carLabel, plate = plate }
+        else
+            seg = { kind = W.carFallback.kind, amount = W.carFallback.amount, item = W.carFallback.item }
+        end
+    end
     if seg.kind == 'cash' then
         given = core:AddMoney(src, 'cash', seg.amount, 'casino:wheel') ~= false
     elseif seg.kind == 'chips' then
         Casino.setFunds(math.max(0, Casino.funds - seg.amount)) -- the chips come out of the house funds
         Casino.giveChips(src, seg.amount)
+    elseif seg.kind == 'car' then
+        given = true -- handed over above
     elseif seg.kind == 'item' and seg.item then
         given = inv:AddItem(src, seg.item, seg.amount or 1) == true
         if not given then core:AddMoney(src, 'cash', 500, 'casino:wheel') end
@@ -49,7 +67,7 @@ Callback.register('wheelSpin', function(src)
         core:Log('casino', 'wheel', { src = src, title = 'Lucky Wheel spin', level = (seg.amount or 0) >= Config.LogAlert and 'alert' or 'success',
             fields = { { name = 'Segment', value = tostring(idx) }, { name = 'Prize', value = ('%s %s%s'):format(seg.kind, tostring(seg.amount or 1), seg.item and (' ' .. seg.item) or '') } } })
     end
-    return { ok = true, seg = idx - 1, kind = seg.kind, amount = seg.amount or 1, item = seg.item, big = (seg.amount or 0) >= W.big }
+    return { ok = true, seg = idx - 1, kind = seg.kind, amount = seg.amount or 1, item = seg.item, big = seg.kind == 'car' or (seg.amount or 0) >= W.big }
 end)
 
 AddEventHandler('playerDropped', function() busy[source] = nil end)

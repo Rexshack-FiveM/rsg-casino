@@ -497,7 +497,7 @@ const whres = document.getElementById('whres')
 let whTimer = null
 function showWheel(d) {
   if (d.labels) S.labels = d.labels
-  const text = d.kind === 'cash' ? t('wheel_won_cash', num(d.amount)) : d.kind === 'item' ? t('wheel_won_item', num(d.amount), d.item || '') : t('wheel_won_chips', num(d.amount))
+  const text = d.kind === 'car' ? t('wheel_won_car', d.item || '') : d.kind === 'cash' ? t('wheel_won_cash', num(d.amount)) : d.kind === 'item' ? t('wheel_won_item', num(d.amount), d.item || '') : t('wheel_won_chips', num(d.amount))
   whres.replaceChildren(h('div', { class: 'whtitle', text: t('wheel_title') }), h('div', { class: 'whline', text: '\u2713 ' + text }))
   whres.hidden = false
   clearTimeout(whTimer)

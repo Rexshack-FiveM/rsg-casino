@@ -122,5 +122,6 @@
   "wheel_won_cash": "Ai câștigat $%s",
   "wheel_won_item": "Ai câștigat %s x %s",
   "wheel_title": "Roata Norocului",
-  "err_wheel_wait": "Nu poți învârti încă roata"
+  "err_wheel_wait": "Nu poți învârti încă roata",
+  "wheel_won_car": "Ai câștigat %s!"
 }

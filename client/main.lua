@@ -1468,6 +1468,82 @@ AddEventHandler('onResourceStop', function(res)
     for _, o in pairs(tableProps) do if o ~= -1 and DoesEntityExist(o) then DeleteEntity(o) end end
 end)
 
+---------------------------------------------------------------- Podium car
+-- The game's podium (vw_prop_vw_casino_podium_01a) lies in the map; its script attaches the prize car to it and turns the podium by 4 degrees
+-- a second. Here the car is a local, locked display model, made while the player is near and removed when they leave.
+local podiumCar, podiumProp, podiumOwned, podiumHeading = nil, nil, false, 0.0
+
+local function podiumClear()
+    if podiumCar and DoesEntityExist(podiumCar) then DeleteEntity(podiumCar) end
+    podiumCar = nil
+    if podiumProp and podiumOwned and DoesEntityExist(podiumProp) then DeleteEntity(podiumProp) end
+    podiumProp, podiumOwned = nil, false
+end
+
+local function podiumBuild()
+    local P = Config.Podium
+    local pm = GetHashKey('vw_prop_vw_casino_podium_01a')
+    if not (podiumProp and DoesEntityExist(podiumProp)) then
+        local e = GetClosestObjectOfType(P.coords.x, P.coords.y, P.coords.z, 1.0, pm, false, false, false)
+        if e and e ~= 0 and DoesEntityExist(e) then
+            podiumProp, podiumOwned = e, false
+        elseif IsModelInCdimage(pm) then
+            RequestModel(pm)
+            local n = 0
+            while not HasModelLoaded(pm) and n < 100 do Wait(10) n = n + 1 end
+            if not HasModelLoaded(pm) then return end
+            podiumProp, podiumOwned = CreateObjectNoOffset(pm, P.coords.x, P.coords.y, P.coords.z, false, false, false), true
+            FreezeEntityPosition(podiumProp, true)
+        else
+            return dbg('podium prop not found')
+        end
+    end
+    local vm = GetHashKey(P.model)
+    if not IsModelInCdimage(vm) then return dbg('podium car model not found:', P.model) end
+    RequestModel(vm)
+    local n = 0
+    while not HasModelLoaded(vm) and n < 200 do Wait(10) n = n + 1 end
+    if not HasModelLoaded(vm) then return end
+    local veh = CreateVehicle(vm, P.carCoords.x, P.carCoords.y, P.carCoords.z, P.heading, false, false)
+    if not veh or veh == 0 then return end
+    SetEntityInvincible(veh, true)
+    SetVehicleDoorsLocked(veh, 2)
+    SetVehicleDirtLevel(veh, 0.0)
+    SetVehicleEngineOn(veh, false, true, true)
+    SetVehicleRadioEnabled(veh, false)
+    SetVehicleColours(veh, P.colour[1] or 12, P.colour[2] or 12)
+    SetEntityCollision(veh, false, false)
+    FreezeEntityPosition(veh, true)
+    local off = P.zOffset
+    if not off then
+        local mn = GetModelDimensions(vm)
+        off = -mn.z + 0.05 -- the wheels on the podium
+    end
+    AttachEntityToEntity(veh, podiumProp, -1, 0.0, 0.0, off, 0.0, 0.0, 0.0, false, false, false, false, 2, true)
+    SetModelAsNoLongerNeeded(vm)
+    podiumCar = veh
+    dbg('podium car', P.model, 'height', off)
+end
+
+CreateThread(function()
+    local P = Config.Podium
+    if not (P and P.enabled) then return end
+    while true do
+        local dist = #(GetEntityCoords(PlayerPedId()) - P.coords)
+        if dist < 70.0 and not (podiumCar and DoesEntityExist(podiumCar)) then podiumBuild() end
+        if dist >= 90.0 and (podiumCar or podiumProp) then podiumClear() end
+        if podiumCar and podiumProp and DoesEntityExist(podiumProp) and dist < 40.0 then
+            -- turn the podium (and with it the car) every frame while the player is in the hall
+            while #(GetEntityCoords(PlayerPedId()) - P.coords) < 40.0 and podiumProp and DoesEntityExist(podiumProp) do
+                podiumHeading = (podiumHeading + P.spin * GetFrameTime()) % 360.0
+                SetEntityHeading(podiumProp, podiumHeading)
+                Wait(0)
+            end
+        end
+        Wait(dist < 90.0 and 1500 or 4000)
+    end
+end)
+
 ---------------------------------------------------------------- Lucky Wheel
 -- The game's wheel (vw_prop_vw_luckywheel_02a) is created by its own script, so it is spawned here, near the player only. Its turn is the
 -- game's: rotation about its y axis, an ease-out cubic from the start angle to the prize segment (18 degrees per segment, the picture
@@ -1684,5 +1760,6 @@ AddEventHandler('onResourceStop', function(res)
     for id in pairs(chips) do clearChips(id) end
     if slim then slim = nil ClearPedTasks(PlayerPedId()) end
     if wheelObj and wheelOwned and DoesEntityExist(wheelObj) then DeleteEntity(wheelObj) end
+    podiumClear()
     if wheelBusy then ClearPedTasks(PlayerPedId()) end
 end)

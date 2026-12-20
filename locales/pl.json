@@ -122,5 +122,6 @@
   "wheel_won_cash": "Wygrałeś $%s",
   "wheel_won_item": "Wygrałeś %s x %s",
   "wheel_title": "Koło Fortuny",
-  "err_wheel_wait": "Nie możesz jeszcze zakręcić kołem"
+  "err_wheel_wait": "Nie możesz jeszcze zakręcić kołem",
+  "wheel_won_car": "Wygrałeś %s!"
 }

@@ -113,6 +113,7 @@ Config.Wheel = {
     stand = vector3(1111.0519, 229.8492, -50.6409), -- where the player stands to spin it (also the start of the clips)
     radius = 1.6,
     cooldown = 86400, -- seconds between two spins of the same character
+    carFallback = { kind = 'chips', amount = 25000 }, -- what the car segment pays to someone who has won the car already, or when rsg-dealership is not running
     big = 3000, -- a prize of at least this many (cash or chips) gets the bigger win clip
     segments = {
         { kind = 'cash', amount = 250, weight = 8 }, { kind = 'cash', amount = 500, weight = 8 }, { kind = 'cash', amount = 750, weight = 6 }, { kind = 'cash', amount = 1000, weight = 5 },
@@ -120,8 +121,22 @@ Config.Wheel = {
         { kind = 'cash', amount = 2000, weight = 4 }, { kind = 'cash', amount = 3000, weight = 3 }, { kind = 'cash', amount = 4000, weight = 2 }, { kind = 'cash', amount = 5000, weight = 2 },
         { kind = 'chips', amount = 2000, weight = 4 }, { kind = 'chips', amount = 3000, weight = 3 }, { kind = 'chips', amount = 4000, weight = 2 }, { kind = 'chips', amount = 5000, weight = 1 },
         { kind = 'chips', amount = 10000, weight = 1 }, -- the mystery segment
-        { kind = 'chips', amount = 25000, weight = 1 }, -- the car segment: the jackpot
+        { kind = 'car', weight = 1 }, -- the car segment: wins the podium car (Config.Podium.model) once per character; after that carFallback
         { kind = 'cash', amount = 100, weight = 5 },
     },
 }
 Config.LogWheel = true -- log every spin to Discord (level alert for prizes of LogAlert or more)
+
+-- The prize car on the rotating podium (the game's own podium prop at 1100 / 220 / -50 in the main hall; the game attaches the car to it and
+-- turns the podium). The car is a local, locked display model for players near it. Change the model and colours to change the prize.
+Config.Podium = {
+    enabled = true,
+    coords = vector3(1100.0, 220.0, -50.0), -- the podium prop (created here when the map does not have it)
+    carCoords = vector3(1100.0, 220.0, -49.7486),
+    heading = 243.5725,
+    model = 'comet2', -- the car on show and the prize: it must be in the rsg-dealership catalogue (Config.Vehicles there) to be handed over
+    label = 'Pfister Comet', -- its name in the winner's banner
+    zOffset = nil, -- height of the car above the podium; nil works it out from the model's size
+    colour = { 12, 12 }, -- primary and secondary colour index (12 = black, 111 = white, 27 = red)
+    spin = 4.0, -- degrees per second, as in the game
+}

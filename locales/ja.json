@@ -122,5 +122,6 @@
   "wheel_won_cash": "$%sを獲得",
   "wheel_won_item": "%s x %sを獲得",
   "wheel_title": "ラッキーホイール",
-  "err_wheel_wait": "まだホイールを回せません"
+  "err_wheel_wait": "まだホイールを回せません",
+  "wheel_won_car": "%sを獲得しました！"
 }
