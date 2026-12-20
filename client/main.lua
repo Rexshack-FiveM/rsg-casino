@@ -498,7 +498,7 @@ for col = 1, 12 do
     RL_ROWS[3][#RL_ROWS[3] + 1] = 'n:' .. (col * 3 - 2)
 end
 RL_ROWS[1][#RL_ROWS[1] + 1], RL_ROWS[2][#RL_ROWS[2] + 1], RL_ROWS[3][#RL_ROWS[3] + 1] = 'c3', 'c2', 'c1'
-local RL_ROW_Y = { 0.314, 0.231, 0.148 } -- the three number rows (far to near), local y
+local RL_ROW_Y = { 0.3555, 0.2725, 0.1895 } -- the three number rows (far to near), local y
 
 -- Where the chips of a bet lie: table-local x (along the columns) and y, from the game's layout maths (cells of 0.0813 x 0.083, base
 -- offset -0.097, -0.42, height 0.947). The order of the three number rows is the one thing taken on faith: check it in game.
@@ -507,7 +507,7 @@ local function rlSpot(key)
     local n = key:match('^n:(%d+)$')
     if n then
         n = tonumber(n)
-        if n == 0 then x, y = -0.045, 0.231
+        if n == 0 then x, y = -0.045, 0.2725
         else x, y = (math.ceil(n / 3) - 1) * 0.081287 + 0.0406, RL_ROW_Y[3 - (n - 1) % 3] end
     elseif key:match('^c%d$') then x, y = 1.0157, RL_ROW_Y[4 - tonumber(key:sub(2))]
     elseif key:match('^d%d$') then x, y = (tonumber(key:sub(2)) - 1) * 0.325 + 0.1626, 0.111
@@ -996,14 +996,14 @@ local function rlCamOn(s)
     if s.cam or s.camOff then return end
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    local ctr = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.39, -0.25, 0.947)
+    local ctr = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -0.2215, 0.947)
     local sx, sy
     if s.pos then sx, sy = s.pos.x - ctr.x, s.pos.y - ctr.y
-    else local b = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.39, -1.2, 0.947) sx, sy = b.x - ctr.x, b.y - ctr.y end
+    else local b = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -1.2, 0.947) sx, sy = b.x - ctr.x, b.y - ctr.y end
     local len = math.sqrt(sx * sx + sy * sy)
     if len < 0.01 then sx, sy, len = 0.0, -1.0, 1.0 end
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
-    SetCamCoord(cam, ctr.x + sx / len * 0.55, ctr.y + sy / len * 0.55, ctr.z + 0.85)
+    SetCamCoord(cam, ctr.x + sx / len * 0.55, ctr.y + sy / len * 0.55, ctr.z + 0.95)
     PointCamAtCoord(cam, ctr.x, ctr.y, ctr.z)
     SetCamFov(48.0)
     SetCamActive(cam, true)
@@ -1044,7 +1044,7 @@ local function rlAim(s)
     local t = (o.z + 0.947 - cp.z) / dz
     local hx, hy = cp.x + dx * t - o.x, cp.y + dy * t - o.y
     local lx, ly = hx * ex.x + hy * ex.y, hx * ey.x + hy * ey.y
-    s.hit = { math.max(-0.1, math.min(1.1, lx)), math.max(-0.45, math.min(0.0, ly)) }
+    s.hit = { math.max(-0.1, math.min(1.1, lx)), math.max(-0.46, math.min(0.0, ly)) }
     rlCursor(s)
     local best, bd = nil, 1e9
     for _, cell in ipairs(RL_CELLS) do
