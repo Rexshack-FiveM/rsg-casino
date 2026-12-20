@@ -243,8 +243,9 @@ function NativeSlots.open(index)
             DisableAllControlActions(0)
             EnableControlAction(0, 249, true) -- push to talk
             if IsEntityDead(ped) then break end
-            text(('%s   |   %s: %d   %s: %d'):format(s.msg, L('slot_native_bet'), s.bet, L('slot_native_chips'), s.chips), 0.5, 0.90, 0.5)
-            text(L('slot_native_keys'), 0.5, 0.94, 0.4)
+            DrawRect(0.5, 0.775, 0.62, 0.085, 0, 0, 0, 170)
+            text(('%s   |   %s: %d   %s: %d'):format(s.msg, L('slot_native_bet'), s.bet, L('slot_native_chips'), s.chips), 0.5, 0.75, 0.5)
+            text(L('slot_native_keys'), 0.5, 0.795, 0.4)
             if not s.busy then
                 if IsDisabledControlJustPressed(0, 172) or IsDisabledControlJustPressed(0, 241) then s.bi = math.min(s.bi + 1, #Config.SlotBets) s.bet = Config.SlotBets[s.bi] strip(s)
                 elseif IsDisabledControlJustPressed(0, 173) or IsDisabledControlJustPressed(0, 242) then s.bi = math.max(s.bi - 1, 1) s.bet = Config.SlotBets[s.bi] strip(s) end
