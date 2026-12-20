@@ -95,7 +95,7 @@ end
 local function anim(s, clip, loop)
     if not s.dict or not s.seat then return end
     local ped = PlayerPedId()
-    if s.scene then NetworkStopSynchronisedScene(s.scene) end
+    if s.scene then DisposeSynchronizedScene(s.scene) end
     local sc = CreateSynchronizedScene(s.seat[1], s.seat[2], s.seat[3], 0.0, 0.0, s.seat[4], 2)
     SetSynchronizedSceneLooped(sc, loop and true or false)
     TaskSynchronizedScene(ped, sc, s.dict, clip, 2.0, -1.5, 13, 16, 1000.0, 0)
@@ -304,7 +304,9 @@ function NativeSlots.open(index)
                 if IsDisabledControlJustPressed(0, 191) or IsDisabledControlJustPressed(0, 201) then
                     s.busy = true
                     anim(s, 'press_spin', false)
+                    local t = GetGameTimer()
                     local r = Callback.await('slotSpin', index, s.bet)
+                    while GetGameTimer() - t < 1100 do Wait(0) end -- let the button press finish before the reels start
                     if not r or not r.ok then
                         exports['rsg-core']:Notify(L(r and r.err or 'err_generic')) s.busy = false anim(s, 'base_idle', true)
                     else
