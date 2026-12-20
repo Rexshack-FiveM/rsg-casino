@@ -86,5 +86,7 @@
   "win_label": "Câștig",
   "paytable": "Tabel de plăți",
   "pay_three": "3 pe linie, ori miza",
-  "pay_two_cherries": "Orice 2 cireșe"
+  "pay_two_cherries": "Orice 2 cireșe",
+  "sound_on": "Sunet pornit",
+  "sound_off": "Sunet oprit"
 }

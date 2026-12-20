@@ -60,6 +60,7 @@ input { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid v
 .betchip { min-width: 54px; padding: 7px 10px; border-radius: 50%; font-weight: 800; border: 3px dashed rgba(255,255,255,.55); background: #7a2e00; }
 .betchip.on { background: #fbbf24; color: #1c1500; border-style: solid; box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(251,191,36,.6); }
 .spinbtn { min-width: 190px; padding: 12px 28px; border-radius: 99px; font-size: 18px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #052e27; background: linear-gradient(180deg, #5eead4, #0d9488); border: 2px solid #fff; box-shadow: 0 4px 0 #115e59, 0 8px 18px rgba(0,0,0,.5); }
+.mute { border-radius: 99px; padding: 7px 14px; font-size: 12px; }
 .spinbtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #115e59; }
 .paytable { padding: 12px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); }
 .paytable h2 { margin: 0 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gold); }

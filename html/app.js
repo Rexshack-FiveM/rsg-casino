@@ -121,6 +121,39 @@ const rnd = () => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]
 const cellOf = id => h('div', { class: 'cell' }, symbolSvg(id))
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// Win jingle, synthesised with the Web Audio API (no sound files). Needs a click or key first, which a spin always is.
+let audioCtx = null
+function audio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)()
+    if (audioCtx.state === 'suspended') audioCtx.resume()
+    return audioCtx
+  } catch { return null }
+}
+function note(ctx, freq, at, dur, vol, type = 'triangle') {
+  const osc = ctx.createOscillator(), gain = ctx.createGain()
+  osc.type = type
+  osc.frequency.value = freq
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(vol, at + 0.01)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + dur)
+  osc.connect(gain).connect(ctx.destination)
+  osc.start(at)
+  osc.stop(at + dur + 0.05)
+}
+// big = the win is 30 times the bet or more: a longer run with a final chord.
+function winSound(big, volume) {
+  const ctx = audio()
+  if (!ctx) return
+  const v = Math.max(0, Math.min(1, volume)) * 0.5
+  const t0 = ctx.currentTime + 0.02
+  const run = big ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : [523, 659, 784, 1047]
+  run.forEach((f, i) => note(ctx, f, t0 + i * 0.09, 0.22, v))
+  const end = t0 + run.length * 0.09
+  if (big) [523, 659, 784, 1047].forEach(f => note(ctx, f, end, 0.9, v * 0.6))
+  for (let i = 0; i < (big ? 10 : 4); i++) note(ctx, 2200 + (i % 3) * 400, end + 0.05 + i * 0.07, 0.08, v * 0.35, 'sine') // coin sparkle
+}
+
 function drawSlots(slot) {
   S.bet = S.bet || slot.bets[0]
   // A reel shows three rows; the middle one is the pay line. Spinning scrolls a looping strip.
@@ -170,6 +203,7 @@ function drawSlots(slot) {
     winLed.textContent = '0'
     root.querySelector('.machine')?.classList.remove('won')
     payline.classList.remove('hit')
+    if (slot.sound && !S.mute) audio()
     reels.forEach(startSpin)
     const res = await post('slotSpin', { bet: S.bet })
     if (!res.ok) {
@@ -193,10 +227,13 @@ function drawSlots(slot) {
       payline.classList.add('hit')
       root.querySelector('.machine')?.classList.add('won')
       countUp(res.win)
+      if (slot.sound && !S.mute) winSound(res.win >= S.bet * 30, slot.volume ?? 0.35)
     }
     S.spinning = false
     spinBtn.disabled = false
   }
+  const muteBtn = slot.sound ? h('button', { class: 'mute', 'aria-pressed': String(!!S.mute), text: S.mute ? t('sound_off') : t('sound_on'),
+    onclick: () => { S.mute = !S.mute; muteBtn.setAttribute('aria-pressed', String(!!S.mute)); muteBtn.textContent = S.mute ? t('sound_off') : t('sound_on') } }) : null
   spinBtn.onclick = spin
   // Space or Enter spins when no button has the focus.
   S.keyHandler = e => { if ((e.key === ' ' || e.key === 'Enter') && e.target === document.body) { e.preventDefault(); spin() } }
@@ -216,7 +253,7 @@ function drawSlots(slot) {
         msg,
         h('div', { class: 'leds' }, led(t('chips'), chipLed), led(t('bet_label'), betLed), led(t('win_label'), winLed)),
         h('div', { class: 'betrow' }, h('span', { class: 'dim', text: t('bet_label') }), betBtns),
-        h('div', { class: 'row', style: 'justify-content:center' }, spinBtn)),
+        h('div', { class: 'row', style: 'justify-content:center' }, spinBtn, muteBtn)),
       paytable))
 }
 

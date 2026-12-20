@@ -86,5 +86,7 @@
   "win_label": "配当",
   "paytable": "配当表",
   "pay_three": "3つ揃いでベットの倍数",
-  "pay_two_cherries": "チェリー2つ"
+  "pay_two_cherries": "チェリー2つ",
+  "sound_on": "サウンドオン",
+  "sound_off": "サウンドオフ"
 }

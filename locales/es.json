@@ -86,5 +86,7 @@
   "win_label": "Premio",
   "paytable": "Tabla de premios",
   "pay_three": "3 en línea, por tu apuesta",
-  "pay_two_cherries": "Cualquier 2 cerezas"
+  "pay_two_cherries": "Cualquier 2 cerezas",
+  "sound_on": "Sonido activado",
+  "sound_off": "Sonido desactivado"
 }

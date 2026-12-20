@@ -86,5 +86,7 @@
   "win_label": "Winst",
   "paytable": "Uitbetalingstabel",
   "pay_three": "3 op een rij, keer je inzet",
-  "pay_two_cherries": "Elke 2 kersen"
+  "pay_two_cherries": "Elke 2 kersen",
+  "sound_on": "Geluid aan",
+  "sound_off": "Geluid uit"
 }

@@ -86,5 +86,7 @@
   "win_label": "Wygrana",
   "paytable": "Tabela wypłat",
   "pay_three": "3 w rzędzie, razy stawka",
-  "pay_two_cherries": "Dowolne 2 wiśnie"
+  "pay_two_cherries": "Dowolne 2 wiśnie",
+  "sound_on": "Dźwięk włączony",
+  "sound_off": "Dźwięk wyłączony"
 }

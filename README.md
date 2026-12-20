@@ -38,3 +38,6 @@ Blackjack tables have a casino dealer ped with the game's own idle and card chec
 
 ## Slots look
 The slot window is a machine cabinet with three scrolling reels (three rows, the middle row is the pay line), LED displays for chips, bet and win, chip-style bet buttons, a pay table beside it, and Space or Enter to spin. The win is shown with text, stars, a flashing pay line and a counter, not colour alone. Animations stop when the system asks for reduced motion.
+
+## Win sound
+A short win jingle plays in the slot window (longer for wins of 30x the bet or more) and can be muted in the window. It is synthesised in the browser, so there are no sound files. `Config.SlotSound` sets `Enabled` and `Volume`.

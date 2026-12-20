@@ -86,5 +86,7 @@
   "win_label": "Gewinn",
   "paytable": "Gewinntabelle",
   "pay_three": "3 in einer Reihe, mal dein Einsatz",
-  "pay_two_cherries": "Beliebige 2 Kirschen"
+  "pay_two_cherries": "Beliebige 2 Kirschen",
+  "sound_on": "Ton an",
+  "sound_off": "Ton aus"
 }

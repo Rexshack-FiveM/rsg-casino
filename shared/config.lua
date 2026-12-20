@@ -40,6 +40,8 @@ Config.Reels = {
     { id = 'seven',   weight = 7,  pay = 80 },
     { id = 'diamond', weight = 3,  pay = 250 },
 }
+-- Win jingle in the slot window (made in the browser, no sound files). Volume 0 to 1; players can also mute it in the window.
+Config.SlotSound = { Enabled = true, Volume = 0.35 }
 Config.TwoCherries = 2 -- with these values the slots return about 91.5% over time
 
 -- Shared tables. game is 'blackjack', 'roulette' or 'threecard'; seats is how many players fit; min and max are chips per bet

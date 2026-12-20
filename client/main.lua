@@ -73,7 +73,7 @@ local function openSlots(index)
     local res = Callback.await('slotOpen', index)
     if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
     mode, slotIndex = 'slots', index
-    show({ mode = 'slots', slot = { index = index, bets = Config.SlotBets, chips = res.chips, pays = slotPays(), two = Config.TwoCherries } })
+    show({ mode = 'slots', slot = { index = index, bets = Config.SlotBets, chips = res.chips, pays = slotPays(), two = Config.TwoCherries, sound = Config.SlotSound.Enabled, volume = Config.SlotSound.Volume } })
 end
 
 local function openTable(id)

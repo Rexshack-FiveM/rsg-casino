@@ -86,5 +86,7 @@
   "win_label": "Gain",
   "paytable": "Table des gains",
   "pay_three": "3 alignés, fois votre mise",
-  "pay_two_cherries": "2 cerises"
+  "pay_two_cherries": "2 cerises",
+  "sound_on": "Son activé",
+  "sound_off": "Son coupé"
 }

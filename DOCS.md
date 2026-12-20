@@ -53,3 +53,6 @@ Channel `casino` (set `set rsg_webhook_casino "..."` or `set rsg_webhook`). Even
 
 ## Slots window (v1.2.0)
 Pure NUI change: no server or maths change. The client sends the pay table (symbol and pay, from `Config.Reels` and `Config.TwoCherries`) to the window. Symbols are SVG with shared gradients and differ by shape as well as colour. `prefers-reduced-motion` turns the scrolling, blinking and flashing off.
+
+## Win sound (v1.3.0)
+`Config.SlotSound = { Enabled, Volume }`. NUI only: the Web Audio API plays the jingle after a winning spin; the mute choice lasts until the window is reloaded. It is a sound only, the win is also shown in text, so players who cannot hear lose nothing.

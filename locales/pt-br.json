@@ -86,5 +86,7 @@
   "win_label": "Prêmio",
   "paytable": "Tabela de prêmios",
   "pay_three": "3 em linha, vezes a aposta",
-  "pay_two_cherries": "Quaisquer 2 cerejas"
+  "pay_two_cherries": "Quaisquer 2 cerejas",
+  "sound_on": "Som ligado",
+  "sound_off": "Som desligado"
 }
