@@ -984,21 +984,51 @@ end
 
 -- A camera above the layout and the mouse as the cursor, as in the game: the screen position of the mouse is turned into a ray from the
 -- camera, cut with the table top, and the closest spot of the layout becomes the target.
+-- The game's own numbers (casinoroulette, the cursor of the betting view): the whole screen is the rectangle x -0.14..1.09, y -0.03..0.67 of the
+-- layout (measured from the layout's corner, which is at -0.097/-0.42 on the table), the mouse position (controls 239/240, y turned round) is
+-- mapped onto it in a straight line, and the closest bet to that point is the target. The camera looks straight down and is moved until that
+-- rectangle just fills the screen.
+local RL_RECT = { x0 = -0.14, y0 = -0.03, x1 = 1.09, y1 = 0.67 }
+
 local function rlCamOn(s)
     if s.cam or s.camOff then return end
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    -- straight above the layout: the table top is parallel to the screen, so the screen maps onto the layout in a straight line.
-    -- Screen right is the layout's x (the numbers run left to right, zero on the left), screen up is its y (outside bets at the bottom).
-    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.42, -0.2215, 0.947 + 1.0)
+    local cx, cy = (RL_RECT.x0 + RL_RECT.x1) / 2 - 0.097, (RL_RECT.y0 + RL_RECT.y1) / 2 - 0.42
+    local d = 0.75
+    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, cx, cy, 0.947 + d)
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
     SetCamCoord(cam, pos.x, pos.y, pos.z)
-    SetCamRot(cam, -90.0, 0.0, h, 2)
+    SetCamRot(cam, -90.0, 0.0, h, 2) -- screen right is the layout's x, screen up its y
     SetCamFov(50.0)
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 700, true, false)
     s.cam = cam
-    s.cx, s.cy, s.mx, s.my = 0.5, 0.5, nil, nil
+    s.mx, s.my = nil, nil
+    -- fit: move the camera up or down until the rectangle fills the screen (this does not depend on how the game counts the field of view)
+    CreateThread(function()
+        Wait(800)
+        for _ = 1, 12 do
+            if s.cam ~= cam then return end
+            local function pr(lx, ly)
+                local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx - 0.097, ly - 0.42, 0.947)
+                local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
+                return on, sx, sy
+            end
+            local on1, ax, ay = pr(RL_RECT.x0, RL_RECT.y0)
+            local on2, bx, by = pr(RL_RECT.x1, RL_RECT.y1)
+            local fw, fh = math.abs(bx - ax), math.abs(by - ay)
+            if on1 and on2 and fw > 0.01 and fh > 0.01 then
+                local f = math.max(fw, fh)
+                if math.abs(f - 1.0) < 0.02 then break end
+                d = d * f
+                local np = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, cx, cy, 0.947 + d)
+                SetCamCoord(cam, np.x, np.y, np.z)
+                dbg(('layout camera fit: the layout fills %.2f x %.2f of the screen, height now %.2f m'):format(fw, fh, d))
+            end
+            Wait(100)
+        end
+    end)
 end
 
 local function rlCamOff(s)
@@ -1013,51 +1043,22 @@ local rlCursor -- below
 local RL_CELLS = {}
 for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
 
--- The cursor of the layout camera: the mouse movement moves it, so it does not depend on the game's cursor position controls.
-local function rlCursorDraw(s)
-    local speed = (Config.MouseSpeed or 1.0) * 0.12
-    local dx, dy = GetDisabledControlNormal(0, 1), GetDisabledControlNormal(0, 2)
-    s.cx = math.max(0.0, math.min(1.0, (s.cx or 0.5) + dx * speed))
-    s.cy = math.max(0.0, math.min(1.0, (s.cy or 0.5) + dy * speed * 1.78))
-    local x, y = s.cx, s.cy
-    DrawRect(x, y, 0.0125, 0.0035, 0, 0, 0, 220)
-    DrawRect(x, y, 0.0035, 0.0222, 0, 0, 0, 220)
-    DrawRect(x, y, 0.0105, 0.0015, 255, 255, 255, 255)
-    DrawRect(x, y, 0.0015, 0.0192, 255, 255, 255, 255)
-end
-
--- Moves the target to the spot closest to the mouse on the screen (the game's own projection of every spot, so no camera maths is
--- needed); true when the target changed.
+-- Moves the target to the bet closest to the mouse; true when the target changed.
 local function rlAim(s)
-    local nx, ny = s.cx or 0.5, s.cy or 0.5
+    local nx, ny = GetDisabledControlNormal(0, 239), GetDisabledControlNormal(0, 240)
     if nx == s.mx and ny == s.my then return false end
-    local cfg = tableConfig(s.v.id)
-    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    -- the screen position of the layout's origin and of one unit along its x and y: the view is straight down, so this is exact
-    local function scr(lx, ly)
-        local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947)
-        local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
-        return on, sx, sy
-    end
-    local on0, x0, y0 = scr(0.0, 0.0)
-    local on1, x1, y1 = scr(1.0, 0.0)
-    local on2, x2, y2 = scr(0.0, 1.0)
-    if not (on0 and on1 and on2) then return false end -- the camera is still moving in
     s.mx, s.my = nx, ny
-    local ax, ay, bx, by = x1 - x0, y1 - y0, x2 - x0, y2 - y0
-    local det = ax * by - ay * bx
-    if math.abs(det) < 1e-9 then return false end
-    local dx, dy = nx - x0, ny - y0
-    local lx, ly = (dx * by - dy * bx) / det, (ay * dx - ax * dy) / det
+    local lx = RL_RECT.x0 + nx * (RL_RECT.x1 - RL_RECT.x0)
+    local ly = RL_RECT.y0 + (1.0 - ny) * (RL_RECT.y1 - RL_RECT.y0)
     local best, bd = nil, 1e9
     for _, cell in ipairs(RL_CELLS) do
         local sx, sy = rlSpot(cell.key)
-        local dd = (sx - lx) ^ 2 + (sy - ly) ^ 2
+        local dd = (sx + 0.097 - lx) ^ 2 + (sy + 0.42 - ly) ^ 2
         if dd < bd then best, bd = cell, dd end
     end
     if Config.Debug and GetGameTimer() > (s.dbgAt or 0) then
         s.dbgAt = GetGameTimer() + 1000
-        print(('[rsg-casino] aim: cursor %.2f/%.2f -> layout %.3f/%.3f -> %s'):format(nx, ny, lx, ly, best and best.key or '?'))
+        print(('[rsg-casino] aim: mouse %.2f/%.2f -> layout %.3f/%.3f -> %s'):format(nx, ny, lx, ly, best and best.key or '?'))
     end
     s.hit = nil
     if best and (best.r ~= s.cr or best.c ~= s.cc) then s.cr, s.cc = best.r, best.c return true end
@@ -1120,7 +1121,7 @@ local function slimKeys(s)
         local function run(fn) if busy then return end busy = true CreateThread(function() fn() busy = false end) end
         while slim == s do
             DisableAllControlActions(0)
-            if s.cam then rlCursorDraw(s) end -- the cursor is our own: it moves with the mouse and is drawn here
+            if s.cam then SetMouseCursorThisFrame() end -- the mouse arrow is drawn while the layout camera is on
             for _, c in ipairs(KEEP) do EnableControlAction(0, c, true) end
             for _, c in pairs(KEY) do EnableControlAction(0, c, true) end
             if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end

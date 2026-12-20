@@ -1,7 +1,6 @@
 Config = {}
 
 -- Chips are an item in rsg-inventory (created automatically). One chip is worth Config.ChipValue dollars at the cage.
-Config.MouseSpeed = 1.0 -- speed of the roulette cursor (the layout camera): lower is slower
 Config.Debug = true -- prints what the card props and seat scenes do to the F8 console (turn off once poker works)
 Config.ChipItem = 'casino_chip'
 Config.ChipValue = 1
