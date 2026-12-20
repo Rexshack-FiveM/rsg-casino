@@ -95,5 +95,7 @@
   "key_play": "Jugar (subir)",
   "key_fold": "Retirarse",
   "key_leave": "Levantarse",
-  "ph_deal": "Repartiendo las cartas"
+  "ph_deal": "Repartiendo las cartas",
+  "key_bj_amount": "Cantidad de la apuesta",
+  "key_bj_bet": "Apostar"
 }

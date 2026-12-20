@@ -257,7 +257,7 @@ local function bjRound(t)
     for _, s in ipairs(active(t)) do if s.bet > 0 then players[#players + 1] = s end end
     if #players == 0 then return end
 
-    t.phase, t.deck = 'play', shuffled()
+    t.deck = shuffled()
     local deck = t.deck
     t.dealer = { table.remove(deck), table.remove(deck) }
     for _, s in ipairs(players) do s.cards = { table.remove(deck), table.remove(deck) } end
@@ -265,8 +265,12 @@ local function bjRound(t)
     for _, s in ipairs(players) do
         if bjTotal(s.cards) == 21 then s.status, s.done = 'blackjack', true end
     end
+    -- the dealer deals with the game's own animations, which take a while: nobody can act until that is done
+    t.phase = 'deal'
+    waitFor(t, R.BjDealBase + R.BjDealSeat * #players)
+    if #t.order == 0 then return end
+    t.phase = 'play'
     push(t)
-    Wait(1200)
 
     if not dealerBJ then
         for _, s in ipairs(players) do
@@ -282,14 +286,14 @@ local function bjRound(t)
 
     t.phase = 'dealer'
     push(t)
-    Wait(R.Dealer * 1000)
+    Wait(R.BjReveal * 1000) -- the dealer turns the hole card
     local anyLive = false
     for _, s in ipairs(players) do if s.status ~= 'bust' and s.status ~= 'blackjack' then anyLive = true end end
     if anyLive and not dealerBJ then
         while bjTotal(t.dealer) < 17 do
             t.dealer[#t.dealer + 1] = table.remove(deck)
             push(t)
-            Wait(900)
+            Wait(R.BjHit * 1000)
         end
     end
 

@@ -95,5 +95,7 @@
   "key_play": "Jogar (aumentar)",
   "key_fold": "Desistir",
   "key_leave": "Levantar",
-  "ph_deal": "Distribuindo as cartas"
+  "ph_deal": "Distribuindo as cartas",
+  "key_bj_amount": "Valor da aposta",
+  "key_bj_bet": "Apostar"
 }

@@ -47,16 +47,16 @@ Config.TwoCherries = 2 -- with these values the slots return about 91.5% over ti
 
 -- Shared tables. game is 'blackjack', 'roulette' or 'threecard'; seats is how many players fit; min and max are chips per bet
 -- (for roulette: per chip placed and in total per round). Coordinates are best guesses; check them in game.
--- dealer = { coords, heading } puts a casino dealer behind the table (blackjack only; see Config.Dealers).
+-- scene = { coords, heading } puts a casino dealer at the table (blackjack and three card poker; see Config.Dealers): the game's own table origin and heading.
 Config.Tables = {
-    { id = 'bj1', game = 'blackjack', label = 'Blackjack 1', coords = vector3(1148.837, 269.747, -52.841), seats = 5, min = 10,  max = 2000,
-      dealer = { coords = vector3(1149.383, 269.192, -52.021), heading = 46.0 } },
-    { id = 'bj2', game = 'blackjack', label = 'Blackjack 2', coords = vector3(1151.84, 266.747, -52.841), seats = 5, min = 50,  max = 10000,
-      dealer = { coords = vector3(1151.28, 267.33, -51.84), heading = 222.2 } },
-    { id = 'bj3', game = 'blackjack', label = 'Blackjack 3', coords = vector3(1129.406, 262.358, -52.041), seats = 5, min = 25, max = 5000,
-      dealer = { coords = vector3(1128.862, 261.795, -51.036), heading = 315.0 } },
-    { id = 'bj4', game = 'blackjack', label = 'Blackjack 4', coords = vector3(1144.429, 247.335, -52.041), seats = 5, min = 100, max = 20000,
-      dealer = { coords = vector3(1143.859, 246.783, -51.035), heading = 313.0 } },
+    { id = 'bj1', game = 'blackjack', label = 'Blackjack 1', coords = vector3(1148.837, 269.747, -52.841), seats = 4, min = 10,  max = 2000,
+      scene = { coords = vector3(1148.8368, 269.747, -52.8409), heading = -134.69 } },
+    { id = 'bj2', game = 'blackjack', label = 'Blackjack 2', coords = vector3(1151.84, 266.747, -52.841), seats = 4, min = 50,  max = 10000,
+      scene = { coords = vector3(1151.84, 266.747, -52.8409), heading = 45.31 } },
+    { id = 'bj3', game = 'blackjack', label = 'Blackjack 3', coords = vector3(1129.406, 262.358, -52.041), seats = 4, min = 25, max = 5000,
+      scene = { coords = vector3(1129.4065, 262.3578, -52.041), heading = 135.31 } },
+    { id = 'bj4', game = 'blackjack', label = 'Blackjack 4', coords = vector3(1144.429, 247.335, -52.041), seats = 4, min = 100, max = 20000,
+      scene = { coords = vector3(1144.4291, 247.3352, -52.041), heading = 135.31 } },
     { id = 'rl1', game = 'roulette',  label = 'Roulette 1',  coords = vector3(1144.2, 268.3, -52.84), seats = 8, min = 5,   max = 5000 },
     { id = 'rl2', game = 'roulette',  label = 'Roulette 2',  coords = vector3(1150.0, 262.3, -52.84), seats = 8, min = 25,  max = 20000 },
     -- Three card poker: the four tables of the game's own casino. coords/heading are the origin and rotation the game uses for its dealer
@@ -77,7 +77,9 @@ Config.Dealers = { Enabled = true, SpawnDistance = 50.0, Model = 'S_F_Y_Casino_0
 Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 7, Pause = 6, Dealer = 2,
     -- Three card poker waits for the native dealer: dealing takes Base + Seat for every player, the show likewise. Set them from the
     -- "needs ... s" lines Config.Debug prints (the dealer's clips are longer than the old 2 second show).
-    PokerDealBase = 8, PokerDealSeat = 4, PokerRevealBase = 4, PokerRevealSeat = 4 }
+    PokerDealBase = 8, PokerDealSeat = 4, PokerRevealBase = 4, PokerRevealSeat = 4,
+    -- Blackjack likewise: the deal takes Base + Seat for every player, the hole card turn BjReveal, every dealer card BjHit.
+    BjDealBase = 5, BjDealSeat = 5, BjReveal = 4, BjHit = 4 }
 
 -- Most the house could lose per chip bet; used to refuse bets the bankroll could not cover.
 Config.Exposure = { blackjack = 2, threecard = 7 } -- roulette is worked out per bet (35 on a number, 2 on dozens and columns, 1 otherwise)

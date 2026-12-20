@@ -95,5 +95,7 @@
   "key_play": "Graj (podbij)",
   "key_fold": "Pasuj",
   "key_leave": "Wstań",
-  "ph_deal": "Rozdawanie kart"
+  "ph_deal": "Rozdawanie kart",
+  "key_bj_amount": "Kwota zakładu",
+  "key_bj_bet": "Postaw zakład"
 }

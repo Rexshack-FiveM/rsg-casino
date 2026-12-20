@@ -2,8 +2,8 @@ local labels = LocaleTable()
 local mode, isOpen = nil, false -- mode is 'cage', 'slots' or 'table'
 local slotIndex, tableId = nil, nil
 local blip
-local dealerReact -- defined with the dealers below, called from the table event
-local slim -- the seated three card poker session (nil when not seated), see the seated play section
+local dealerReact, bjSync -- defined with the dealers below, called from the table event
+local slim -- the seated three card poker or blackjack session (nil when not seated), see the seated play section
 local slimOpen, slimUpdate, slimClose
 local updateChips, clearChips -- the chip props on the poker table, see the chips section
 
@@ -87,7 +87,7 @@ local function openTable(id)
     local res = Callback.await('join', id)
     if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
     mode, tableId = 'table', id
-    if res.table.game == 'threecard' then slimOpen(res.table) -- poker: sit down, no window
+    if res.table.game == 'threecard' or res.table.game == 'blackjack' then slimOpen(res.table) -- poker and blackjack: sit down, no window
     else show({ mode = 'table', table = res.table }) end
 end
 
@@ -103,6 +103,7 @@ RegisterNetEvent('rsg-casino:client:table', function(v)
         return
     end
     dealerReact(v)
+    bjSync(v)
     updateChips(v)
     if slim then slimUpdate(v) else SendNUIMessage({ action = 'table', table = v }) end
 end)
@@ -260,7 +261,7 @@ end
 local function playScene(d, clip, loop, cards)
     if not d or not DoesEntityExist(d.ped) or not d.cfg.scene then return 0.0 end
     local name = d.prefix .. clip
-    for _, dict in ipairs({ DICT_TC, DICT_SHARED }) do
+    for _, dict in ipairs(d.cfg.game == 'blackjack' and { DICT_BJ, DICT_SHARED } or { DICT_TC, DICT_SHARED }) do
         if loadDict(dict) and GetAnimDuration(dict, name) > 0.0 then
             local sc = d.cfg.scene
             if d.scene then
@@ -317,6 +318,150 @@ local function say(d, line)
     if Config.Dealers.Speech and d and DoesEntityExist(d.ped) then PlayPedAmbientSpeechNative(d.ped, line, 'SPEECH_PARAMS_FORCE') end
 end
 
+-- Card spots from the game's decompiled blackjack script: offsets from the table origin (x, y, z) and a yaw added to the table heading.
+local BJ_CARD = { -- [chair][card number]
+    { { 0.5737, 0.2376, 0.948025 }, { 0.562975, 0.2523, 0.94875 }, { 0.553875, 0.266325, 0.94955 }, { 0.5459, 0.282075, 0.9501 }, { 0.536125, 0.29645, 0.95085 }, { 0.524975, 0.30975, 0.9516 }, { 0.515775, 0.325325, 0.95235 } },
+    { { 0.2325, -0.1082, 0.94805 }, { 0.23645, -0.0918, 0.949 }, { 0.2401, -0.074475, 0.950225 }, { 0.244625, -0.057675, 0.951125 }, { 0.249675, -0.041475, 0.95205 }, { 0.257575, -0.0256, 0.9532 }, { 0.2601, -0.008175, 0.954375 } },
+    { { -0.2359, -0.1091, 0.9483 }, { -0.221025, -0.100675, 0.949 }, { -0.20625, -0.092875, 0.949725 }, { -0.193225, -0.07985, 0.950325 }, { -0.1776, -0.072, 0.951025 }, { -0.165, -0.060025, 0.951825 }, { -0.14895, -0.05155, 0.95255 } },
+    { { -0.5765, 0.2229, 0.9482 }, { -0.558925, 0.2197, 0.949175 }, { -0.5425, 0.213025, 0.9499 }, { -0.525925, 0.21105, 0.95095 }, { -0.509475, 0.20535, 0.9519 }, { -0.491775, 0.204075, 0.952825 }, { -0.4752, 0.197525, 0.9543 } },
+}
+local BJ_YAW = { -- [chair][card number]
+    { 69.12, 67.8, 66.6, 70.44, 70.84, 67.88, 69.56 },
+    { 22.11, 22.32, 20.8, 19.8, 19.44, 26.28, 22.68 },
+    { -21.43, -20.16, -16.92, -23.4, -21.24, -23.76, -19.44 },
+    { -67.03, -69.12, -64.44, -67.68, -63.72, -68.4, -64.44 },
+}
+local BJ_DEALER = { { 0.0356, 0.2105, 0.94885 }, { -0.0436, 0.21205, 0.948875 }, { -0.0636, 0.213825, 0.9496 }, { -0.0806, 0.2137, 0.950225 }, { -0.1006, 0.21125, 0.950875 }, { -0.1256, 0.21505, 0.951875 }, { -0.1416, 0.21305, 0.953 }, { -0.1656, 0.21205, 0.954025 }, { -0.1836, 0.21255, 0.95495 }, { -0.2076, 0.21105, 0.956025 }, { -0.2246, 0.21305, 0.957 } } -- the dealer's cards
+local BJ_DEALER_YAW = { 178.92, -180, -178.92, -177.12, 180, 178.56, 180, 178.2, -177.12, 180, 178.56 }
+local BJ_CHIP = { -- [chair][bet spot] = { x, y }
+    { { 0.712625, 0.170625 }, { 0.6658, 0.218375 }, { 0.756775, 0.292775 }, { 0.701875, 0.3439 } },
+    { { 0.278125, -0.2571 }, { 0.280375, -0.190375 }, { 0.397775, -0.208525 }, { 0.39715, -0.1354 } },
+    { { -0.30305, -0.2464 }, { -0.257975, -0.19715 }, { -0.186575, -0.2861 }, { -0.141675, -0.237925 } },
+    { { -0.72855, 0.17345 }, { -0.652825, 0.177525 }, { -0.6783, 0.0744 }, { -0.604425, 0.082575 } },
+}
+
+-- Blackjack: the dealer deals with the game's own clips (deal_card_player_0N, deal_card_self, hit_card_player_0N, turn_card) and every card
+-- becomes a real prop on the game's card spot half way through its clip. The cards are queued from what the server shows, so the dealer
+-- deals them one after another, and a new round clears the table.
+local function bjState(d)
+    if not d.bj then d.bj = { q = {}, n = {}, objs = {}, token = 0 } end
+    return d.bj
+end
+
+local function bjClear(d)
+    local b = d.bj
+    if not b then return end
+    b.token = b.token + 1
+    for _, o in pairs(b.objs) do if DoesEntityExist(o) then DeleteEntity(o) end end
+    d.bj, d.playing = nil, false
+end
+
+-- Puts card number i of a hand (key 'p1'..'p4' or 'self') on its spot; replaces the card that lay there (the hole card turned over).
+local function bjCard(d, key, i, text, faceDown)
+    local b = bjState(d)
+    local tag = key .. ':' .. i
+    if b.objs[tag] and DoesEntityExist(b.objs[tag]) then DeleteEntity(b.objs[tag]) end
+    b.objs[tag] = nil
+    local sc = d.cfg.scene
+    local o, h = sc.coords, sc.heading + 0.0
+    local at, yaw
+    if key == 'self' then
+        local n = math.min(i, #BJ_DEALER)
+        at, yaw = BJ_DEALER[n], BJ_DEALER_YAW[n]
+    else
+        local chair = tonumber(key:sub(2))
+        local spots = BJ_CARD[chair]
+        if not spots then return end
+        local n = math.min(i, #spots)
+        at, yaw = spots[n], BJ_YAW[chair][n]
+    end
+    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(o.x, o.y, o.z, h, at[1], at[2], at[3])
+    local obj = spawnCard(cardModels(text), pos.x, pos.y, pos.z, { x = faceDown and 180.0 or 0.0, y = 0.0, z = h + yaw })
+    if not obj then dbg('blackjack card prop not created:', key, i, text) return end
+    FreezeEntityPosition(obj, true)
+    if d.bj ~= b then DeleteEntity(obj) return end -- the table was cleared while the model loaded
+    b.objs[tag] = obj
+end
+
+-- Plays the queued clips one after another; a card appears half way through its clip. Then the dealer goes back to idle.
+local function bjPump(d)
+    local b = d.bj
+    if not b or b.running then return end
+    b.running = true
+    local token = b.token
+    CreateThread(function()
+        local total = 0.0
+        d.playing = true
+        local ok, err = pcall(function()
+            while b.token == token and #b.q > 0 and DoesEntityExist(d.ped) do
+                local st = table.remove(b.q, 1)
+                local len = 0.0
+                for _, clip in ipairs(type(st.clip) == 'table' and st.clip or { st.clip }) do
+                    len = playScene(d, clip, false)
+                    if len > 0.0 then break end
+                end
+                total = total + len
+                local first = len > 0.0 and math.floor(math.min(len, 6.0) * 500) or 0
+                if first > 0 then Wait(first) end
+                if b.token ~= token then return end
+                if st.run then st.run() end
+                local rest = len > 0.0 and (math.floor(math.min(len, 6.0) * 1000) - first) or 300
+                if rest > 0 then Wait(rest) end
+            end
+        end)
+        if not ok then print(('[rsg-casino] blackjack dealer: %s'):format(tostring(err))) end
+        if b.token == token then
+            b.running, d.playing = false, false
+            dbg(('blackjack: the dealer needed %.1f s for what was dealt'):format(total))
+            if DoesEntityExist(d.ped) then playScene(d, 'idle', true) end
+        end
+    end)
+end
+
+-- Compares what the server shows with what has been queued and queues the difference, in the order of a real deal.
+function bjSync(v)
+    if v.game ~= 'blackjack' then return end
+    local d = dealers[v.id]
+    if not d or not d.cfg.scene or not DoesEntityExist(d.ped) then return end
+    local b = bjState(d)
+    local hands, order = {}, {}
+    for _, row in ipairs(v.seats or {}) do
+        if row.slot and row.slot <= 4 and row.cards and #row.cards > 0 then
+            local k = 'p' .. row.slot
+            hands[k] = row.cards
+            order[#order + 1] = { k, row.slot }
+        end
+    end
+    table.sort(order, function(a, c) return a[2] < c[2] end)
+    local dealt = v.dealer and v.dealer.cards
+    -- the hole card is turned over
+    if b.down and dealt and dealt[2] and dealt[2] ~= '??' then
+        b.down = false
+        local text = dealt[2]
+        b.q[#b.q + 1] = { clip = 'turn_card', run = function() bjCard(d, 'self', 2, text, false) end }
+    end
+    local most = dealt and #dealt or 0
+    for _, e in ipairs(order) do most = math.max(most, #hands[e[1]]) end
+    for i = 1, most do
+        for _, e in ipairs(order) do
+            local k, slot = e[1], e[2]
+            if (b.n[k] or 0) < i and hands[k][i] then
+                b.n[k] = i
+                local text = hands[k][i]
+                b.q[#b.q + 1] = { clip = ((i <= 2) and 'deal_card_player_%02d' or 'hit_card_player_%02d'):format(slot), run = function() bjCard(d, k, i, text, false) end }
+            end
+        end
+        if dealt and (b.n.self or 0) < i and dealt[i] then
+            b.n.self = i
+            local text = dealt[i]
+            local down = text == '??'
+            if down then b.down = true end
+            b.q[#b.q + 1] = { clip = { i == 2 and 'deal_card_self_second_card' or 'deal_card_self', 'deal_card_self' }, run = function() bjCard(d, 'self', i, text, down) end }
+        end
+    end
+    bjPump(d)
+end
+
 local function spawnDealer(t)
     local female = math.random(10) > 3
     local model = GetHashKey(female and Config.Dealers.Model or Config.Dealers.ModelMale)
@@ -346,6 +491,7 @@ local function removeDealer(id)
     if d then
         d.token = (d.token or 0) + 1
         clearCards(d)
+        bjClear(d)
         if d.scene then DisposeSynchronizedScene(d.scene) end
         if DoesEntityExist(d.ped) then DeleteEntity(d.ped) end
     end
@@ -386,10 +532,25 @@ function dealerReact(v)
     local d = dealers[v.id]
     if not d then return end
     if v.game == 'blackjack' then
-        if v.phase == 'dealer' then
-            d.busy = true
-            playDealer(d, DICT_BJ, 'check_card', 0)
-            SetTimeout(3500, function() d.busy = false end)
+        if v.phase == 'bet' then
+            bjClear(d)
+            runSeq(d, {}) -- idle
+            say(d, 'MINIGAME_DEALER_PLACE_BET')
+        elseif v.phase == 'deal' then
+            say(d, 'MINIGAME_DEALER_CLOSED_BETS')
+        elseif v.phase == 'result' then
+            local won, lost = false, false
+            for _, s in ipairs(v.seats or {}) do
+                if s.result == 'win' or s.result == 'blackjack' then won = true elseif s.result == 'lose' or s.result == 'bust' then lost = true end
+            end
+            local kind = won and 'bad' or (lost and 'good' or 'impartial')
+            local n = math.random(3)
+            local b = bjState(d)
+            b.q[#b.q + 1] = { clip = { ('reaction_%s_var_0%d'):format(kind, n), ('dealer_reaction_%s_var0%d'):format(kind, n) } }
+            bjPump(d)
+            if not won and lost then say(d, 'MINIGAME_DEALER_WINS') end
+            local me = myRow(v)
+            if me and (me.result == 'win' or me.result == 'blackjack') then sound('DLC_VW_WIN_CHIPS') end
         end
     elseif v.game == 'threecard' then
         local female = d.prefix ~= ''
@@ -461,7 +622,7 @@ local function chipModel(amount)
     return 'vw_prop_chip_10dollar_x1', true
 end
 
-local function setChip(id, cfg, chair, kind, amount)
+local function setChip(id, cfg, chair, kind, amount, spot)
     local set = chips[id]
     if not set then set = {} chips[id] = set end
     local key = chair .. ':' .. kind
@@ -476,7 +637,7 @@ local function setChip(id, cfg, chair, kind, amount)
     CreateThread(function()
         local name, exact = chipModel(amount)
         local o, heading = cfg.scene.coords, cfg.scene.heading + 0.0
-        local at = CHIP_AT[chair][kind]
+        local at = spot or CHIP_AT[chair][kind]
         local z = exact and 0.95 or 0.91 -- the game uses a height per amount (0.896 to 0.95)
         if kind == 3 and exact then z = z + 0.004 end
         local pos = GetOffsetFromCoordAndHeadingInWorldCoords(o.x, o.y, o.z, heading, at[1], at[2], z)
@@ -496,17 +657,22 @@ function clearChips(id)
 end
 
 function updateChips(v)
-    if v.game ~= 'threecard' then return end
     local cfg = tableCfg[v.id]
     if not cfg or not cfg.scene then return end
+    if v.game ~= 'threecard' and v.game ~= 'blackjack' then return end
     local here = {}
     for _, row in ipairs(v.seats or {}) do
         local chair = row.slot
         if chair and chair <= 4 then
             here[chair] = true
-            local gone = v.phase == 'result' and (row.result == 'lose' or row.result == 'fold') -- the dealer takes those chips
-            setChip(v.id, cfg, chair, 1, (not gone) and row.bet or 0)
-            setChip(v.id, cfg, chair, 3, (not gone and row.play) and row.bet or 0)
+            if v.game == 'blackjack' then
+                local gone = v.phase == 'result' and (row.result == 'lose' or row.result == 'bust') -- the dealer takes those chips
+                setChip(v.id, cfg, chair, 1, (not gone) and row.bet or 0, BJ_CHIP[chair][1])
+            else
+                local gone = v.phase == 'result' and (row.result == 'lose' or row.result == 'fold') -- the dealer takes those chips
+                setChip(v.id, cfg, chair, 1, (not gone) and row.bet or 0)
+                setChip(v.id, cfg, chair, 3, (not gone and row.play) and row.bet or 0)
+            end
         end
     end
     for key, e in pairs(chips[v.id] or {}) do
@@ -520,14 +686,20 @@ end
 -- in a synchronised scene there. There is no window: a small bar shows the table, and the keys below play. The server decides everything.
 local DICT_SEAT = 'anim_casino_b@amb@casino@games@shared@player@'
 local DICT_TCP = 'anim_casino_b@amb@casino@games@threecardpoker@player'
+local DICT_BJP = 'anim_casino_b@amb@casino@games@blackjack@player'
+local TABLE_PROPS = {
+    threecard = { 'vw_prop_casino_3cardpoker_01', 'vw_prop_casino_3cardpoker_01b' },
+    blackjack = { 'vw_prop_casino_blckjack_01', 'vw_prop_casino_blckjack_01b', 'h4_prop_casino_blckjack_01a', 'h4_prop_casino_blckjack_01b',
+        'h4_prop_casino_blckjack_01c', 'h4_prop_casino_blckjack_01d', 'h4_prop_casino_blckjack_01e' },
+}
 local CHAIR = { 'Chair_Base_04', 'Chair_Base_03', 'Chair_Base_02', 'Chair_Base_01' } -- chair number 1 to 4
-local KEY = { left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, leave = 194 } -- arrows, Enter, Q, E, X, Backspace
+local KEY = { left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, double = 20, leave = 194 } -- arrows, Enter, Q, E, X, Z, Backspace
 local KEEP = { 0, 1, 2, 249 } -- camera change, looking around, push to talk
 
 local function chairPose(cfg, slot)
     local o = cfg and cfg.scene and cfg.scene.coords
     if not o or not CHAIR[slot] then return nil end
-    for _, name in ipairs({ 'vw_prop_casino_3cardpoker_01', 'vw_prop_casino_3cardpoker_01b' }) do
+    for _, name in ipairs(TABLE_PROPS[cfg.game] or {}) do
         local obj = GetClosestObjectOfType(o.x, o.y, o.z, 1.0, GetHashKey(name), false, false, false)
         if obj and obj ~= 0 and DoesEntityExist(obj) then
             local bone = GetEntityBoneIndexByName(obj, CHAIR[slot])
@@ -603,6 +775,13 @@ local function slimKeys(s)
             if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end
             local ok, err = pcall(function()
             local v, me = s.v, myRow(s.v)
+            -- blackjack: hit (E), stand (X) or double (Z) on your turn, once the dealer has dealt what was asked before
+            local bjAction
+            if s.bj and v.phase == 'play' and v.turn == v.you and not (dealers[v.id] and dealers[v.id].playing) then
+                if IsControlJustPressed(0, KEY.play) then bjAction = 'hit'
+                elseif IsControlJustPressed(0, KEY.fold) then bjAction = 'stand'
+                elseif IsControlJustPressed(0, KEY.double) and me and me.cards and #me.cards == 2 then bjAction = 'double' end
+            end
             if IsControlJustPressed(0, KEY.leave) then
                 run(close)
                 s.quit = true
@@ -615,10 +794,20 @@ local function slimKeys(s)
             elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.bet) then
                 run(function()
                     local r = Callback.await('bet', 'main', s.amounts[s.idx])
-                    if r and r.ok then seatSeq(s, { { DICT_TCP, 'bet_ante' } }) else notify(L(r and r.err or 'err_generic')) end
+                    if r and r.ok then
+                        if s.bj then seatSeq(s, { { DICT_BJP, s.amounts[s.idx] > v.min * 5 and 'place_bet_large' or 'place_bet_small' } })
+                        else seatSeq(s, { { DICT_TCP, 'bet_ante' } }) end
+                    else notify(L(r and r.err or 'err_generic')) end
                 end)
             elseif v.phase == 'bet' and me and me.bet > 0 and IsControlJustPressed(0, KEY.clear) then
                 run(function() Callback.await('clear') end)
+            elseif bjAction then
+                run(function()
+                    local r = Callback.await('act', bjAction)
+                    if r and r.ok then
+                        seatSeq(s, { { DICT_BJP, ({ hit = 'request_card', stand = 'decline_card_001', double = 'place_bet_double_down' })[bjAction] } })
+                    else notify(L(r and r.err or 'err_generic')) end
+                end)
             elseif v.phase == 'decide' and me and me.bet > 0 and not me.decided and (IsControlJustPressed(0, KEY.play) or IsControlJustPressed(0, KEY.fold)) then
                 local action = IsControlJustPressed(0, KEY.play) and 'play' or 'fold'
                 run(function()
@@ -637,7 +826,7 @@ end
 
 function slimOpen(v)
     local me = myRow(v)
-    local s = { v = v, idx = 1, amounts = {}, slot = me and me.slot or 1 }
+    local s = { v = v, idx = 1, amounts = {}, slot = me and me.slot or 1, bj = v.game == 'blackjack' }
     for _, m in ipairs({ 1, 2, 5, 10, 20 }) do
         local n = v.min * m
         if n <= v.max and s.amounts[#s.amounts] ~= n then s.amounts[#s.amounts + 1] = n end

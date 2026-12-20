@@ -95,5 +95,7 @@
   "key_play": "Play (raise)",
   "key_fold": "Fold",
   "key_leave": "Stand up",
-  "ph_deal": "Dealing the cards"
+  "ph_deal": "Dealing the cards",
+  "key_bj_amount": "Bet amount",
+  "key_bj_bet": "Place bet"
 }

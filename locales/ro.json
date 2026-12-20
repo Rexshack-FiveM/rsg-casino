@@ -95,5 +95,7 @@
   "key_play": "Joacă (ridică)",
   "key_fold": "Renunță",
   "key_leave": "Ridică-te",
-  "ph_deal": "Se împart cărțile"
+  "ph_deal": "Se împart cărțile",
+  "key_bj_amount": "Suma pariului",
+  "key_bj_bet": "Plasează pariul"
 }

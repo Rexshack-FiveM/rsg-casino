@@ -95,5 +95,7 @@
   "key_play": "プレイ（レイズ）",
   "key_fold": "フォールド",
   "key_leave": "席を立つ",
-  "ph_deal": "カードを配っています"
+  "ph_deal": "カードを配っています",
+  "key_bj_amount": "ベット額",
+  "key_bj_bet": "ベットする"
 }

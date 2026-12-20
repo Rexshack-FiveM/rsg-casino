@@ -6,7 +6,7 @@ The Diamond Casino, with the chip cage at 1110.20, 216.60, -49.45.
 
 - **Cage:** buy chips with cash or bank money and cash them out again. Chips are an item (`casino_chip`) in rsg-inventory, 1 chip = $1 (`Config.ChipValue`).
 - **Slots:** six machines, bets of 5 to 100 chips, about 91.5% return. Three of a kind pays up to 250x, two cherries pay 2x.
-- **Blackjack:** shared tables of up to 5 players against the dealer. Hit, stand, double down; blackjack pays 3:2, the dealer stands on 17.
+- **Blackjack:** shared tables of up to 4 players (the game's four chairs) against the dealer. Hit, stand, double down; blackjack pays 3:2, the dealer stands on 17.
 - **Roulette:** shared tables of up to 8 players, single zero. Numbers (35:1), red or black, odd or even, 1-18 or 19-36 (1:1), dozens and columns (2:1).
 - **Three Card Poker:** shared tables of up to 5 players. Ante, then play (a second ante) or fold; the dealer needs Queen high; ante bonus for a straight (1:1), three of a kind (4:1) and a straight flush (5:1).
 - Every table runs its own rounds with timers while somebody sits at it. The server deals, spins and pays; the screen only sends bets and choices.
@@ -34,7 +34,7 @@ With rsg-target running, hold the target key (Left Alt), aim at the cage, a slot
 - https://rexshack.tebex.store
 
 ## Dealers
-Blackjack tables have a casino dealer ped with the game's own idle and card check animations (`Config.Dealers`). Not tested in game; check coordinates and animations there.
+Blackjack and three card poker tables have a casino dealer ped with the game's own animations (`Config.Dealers`). Not tested in game; check coordinates and animations there.
 
 ## Slots look
 The slot window is a machine cabinet with three scrolling reels (three rows, the middle row is the pay line), LED displays for chips, bet and win, chip-style bet buttons, a pay table beside it, and Space or Enter to spin. The win is shown with text, stars, a flashing pay line and a counter, not colour alone. Animations stop when the system asks for reduced motion.
@@ -48,3 +48,8 @@ The four three card poker tables use the real table positions and headings of th
 The poker dealer also deals, shuffles and flips real 3D cards with the game's own animations (cards are local props; only your own cards show their face until the show). Not tested in game.
 
 Three card poker has no window now: you sit at the table and play with a small bar and keys (arrows, Enter, Q, E, X, Backspace). Not tested in game.
+
+## Blackjack at the table (1.8.0)
+Blackjack works like three card poker: no window. You sit on the table's chair (the chair bone of the table prop, like the game), the dealer plays the game's own clips (deal to each chair and to himself, hit, turn the hole card, reactions) at the game's real table positions, and the cards and chips are real props on the game's own spots. A small bar shows the table, your chips, bet and total, with the keys: arrows and Enter to bet, Q to take the bet back, E hit, X stand, Z double down (first two cards only), Backspace to stand up. Hit, stand and double are ignored while the dealer is still dealing. Not tested in game.
+- The tables seat 4 (the game's chairs). `Config.Timing` `BjDealBase`/`BjDealSeat` (the deal), `BjReveal` (hole card) and `BjHit` (each dealer card) are guesses: with `Config.Debug` the dealer prints how long the clips took, set the timings from that.
+

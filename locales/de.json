@@ -95,5 +95,7 @@
   "key_play": "Spielen (erhöhen)",
   "key_fold": "Passen",
   "key_leave": "Aufstehen",
-  "ph_deal": "Karten werden ausgeteilt"
+  "ph_deal": "Karten werden ausgeteilt",
+  "key_bj_amount": "Einsatzhöhe",
+  "key_bj_bet": "Einsatz platzieren"
 }

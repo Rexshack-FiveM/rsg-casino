@@ -95,5 +95,7 @@
   "key_play": "Spelen (verhogen)",
   "key_fold": "Passen",
   "key_leave": "Opstaan",
-  "ph_deal": "De kaarten worden gedeeld"
+  "ph_deal": "De kaarten worden gedeeld",
+  "key_bj_amount": "Inzetbedrag",
+  "key_bj_bet": "Inzet plaatsen"
 }

@@ -405,9 +405,14 @@ function drawBar(d) {
   const countEl = h('b', { class: 'count' })
   const key = (cap, text) => h('span', { class: 'hint' }, h('kbd', { text: cap }), h('span', { text }))
   const hints = []
+  const bj = v.game === 'blackjack'
   if (v.phase === 'bet') {
-    hints.push(key('\u25C0 \u25B6', t('key_amount')), key('Enter', t('key_bet')))
+    hints.push(key('\u25C0 \u25B6', t(bj ? 'key_bj_amount' : 'key_amount')), key('Enter', t(bj ? 'key_bj_bet' : 'key_bet')))
     if (mine.bet > 0) hints.push(key('Q', t('key_clear')))
+  }
+  if (bj && v.phase === 'play' && v.turn === v.you) {
+    hints.push(key('E', t('hit')), key('X', t('stand')))
+    if (mine.cards && mine.cards.length === 2) hints.push(key('Z', t('double')))
   }
   if (v.phase === 'decide' && mine.bet > 0 && !mine.decided) hints.push(key('E', t('key_play')), key('X', t('key_fold')))
   hints.push(key('Backspace', t('key_leave')))
@@ -419,6 +424,7 @@ function drawBar(d) {
       h('span', { text: `${t('bet_label')}: ${num(mine.bet || 0)}` }),
       v.phase === 'bet' ? h('b', { class: 'sel', text: `${t('amount')}: ${num(d.amount)}` }) : null,
       mine.hand ? h('span', { text: t(mine.hand) }) : null,
+      bj && mine.total && v.phase !== 'bet' && v.phase !== 'deal' ? h('span', { text: `${t('total')}: ${mine.total}` }) : null,
       res),
     h('div', { class: 'barrow hints' }, hints))
   bar.hidden = false
