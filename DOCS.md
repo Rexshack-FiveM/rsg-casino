@@ -119,3 +119,7 @@ Same idea as the seated poker, with the game's blackjack data from the decompile
 - **Locales:** `key_bj_amount` and `key_bj_bet` added to all 10 languages (the hit, stand, double and total labels already existed).
 - **Not done / unknown:** the dealer's `_player_02` clip variants, split, insurance, the chip placing sound, the chair animation for other chairs, and the game's table camera. The chip turn angles reuse the poker ones (the blackjack ones were not extracted). Nothing was tested in game: card heights, the hole card flip, the clip timings and whether `sit_enter_left` suits every chair need checking there.
 
+
+### v1.8.0 fixes (cards and voice)
+- The blackjack cards use the `vw_prop_cas_card_*` models like poker (the game uses the `vw_prop_vw_*_char_*` set only at its penthouse table, checked in the decompile), and each card's pivot is set exactly on its spot with `SetEntityCoordsNoOffset`, as the game does, instead of relying on `CreateObject`'s model offset (which left the cards floating).
+- Dealers get a voice group like in the game (`S_F_Y_Casino_01_ASIAN_01/02`, `_LATINA_01/02`, `S_M_Y_Casino_01_WHITE_01`, `_ASIAN_01/02`); without one the dealer ped said nothing. Not tested in game.

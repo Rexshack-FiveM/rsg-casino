@@ -376,10 +376,14 @@ local function bjCard(d, key, i, text, faceDown)
         at, yaw = spots[n], BJ_YAW[chair][n]
     end
     local pos = GetOffsetFromCoordAndHeadingInWorldCoords(o.x, o.y, o.z, h, at[1], at[2], at[3])
-    -- the game's blackjack uses the vw_prop_vw_<suit>_char_<rank> cards (not the vw_prop_cas_card_ ones of poker): they lie flat as made
+    -- the game uses the vw_prop_cas_card_ cards on the table (the vw_prop_vw_..._char_ set is only for its penthouse table)
     local names = cardModels(text)
-    local obj = spawnCard({ names[2], names[1] }, pos.x, pos.y, pos.z, { x = faceDown and 180.0 or 0.0, y = 0.0, z = h + yaw })
+    local obj = spawnCard(names, pos.x, pos.y, pos.z, { x = faceDown and 180.0 or 0.0, y = 0.0, z = h + yaw })
     if not obj then dbg('blackjack card prop not created:', key, i, text) return end
+    -- CreateObject moves a prop by its model offset; these card models have a pivot far from the card, so (like the game's
+    -- SET_ENTITY_COORDS_NO_OFFSET) put the pivot exactly on the spot
+    SetEntityCoordsNoOffset(obj, pos.x, pos.y, pos.z, false, false, false)
+    SetEntityRotation(obj, faceDown and 180.0 or 0.0, 0.0, h + yaw, 2, true)
     dbg(('blackjack card %s #%d %s at %.2f %.2f %.2f'):format(key, i, tostring(text), pos.x, pos.y, pos.z))
     FreezeEntityPosition(obj, true)
     if d.bj ~= b then DeleteEntity(obj) return end -- the table was cleared while the model loaded
@@ -484,6 +488,10 @@ local function spawnDealer(t)
     SetBlockingOfNonTemporaryEvents(ped, true)
     SetPedCanRagdoll(ped, false)
     SetPedDefaultComponentVariation(ped)
+    -- the game gives every dealer a voice group, without one the ped says nothing
+    local voices = female and { 'S_F_Y_Casino_01_ASIAN_01', 'S_F_Y_Casino_01_ASIAN_02', 'S_F_Y_Casino_01_LATINA_01', 'S_F_Y_Casino_01_LATINA_02' }
+        or { 'S_M_Y_Casino_01_WHITE_01', 'S_M_Y_Casino_01_ASIAN_01', 'S_M_Y_Casino_01_ASIAN_02' }
+    SetPedVoiceGroup(ped, GetHashKey(voices[math.random(#voices)]))
     local d = { ped = ped, prefix = female and 'female_' or '', cfg = t }
     dealers[t.id] = d
     if t.scene then playScene(d, 'idle', true) else playDealer(d, DICT_SHARED, 'idle', 1) end
