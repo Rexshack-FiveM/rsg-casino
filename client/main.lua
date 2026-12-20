@@ -61,12 +61,19 @@ local function openCage()
     show({ mode = 'cage', cage = res })
 end
 
+-- Symbols and pays for the pay table in the slot window (the reel weights are not sent).
+local function slotPays()
+    local out = {}
+    for i, r in ipairs(Config.Reels) do out[i] = { id = r.id, pay = r.pay } end
+    return out
+end
+
 local function openSlots(index)
     if not canOpen() then return end
     local res = Callback.await('slotOpen', index)
     if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
     mode, slotIndex = 'slots', index
-    show({ mode = 'slots', slot = { index = index, bets = Config.SlotBets, chips = res.chips } })
+    show({ mode = 'slots', slot = { index = index, bets = Config.SlotBets, chips = res.chips, pays = slotPays(), two = Config.TwoCherries } })
 end
 
 local function openTable(id)

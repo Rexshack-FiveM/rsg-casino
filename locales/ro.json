@@ -82,5 +82,9 @@
   "target_blackjack": "Joacă blackjack",
   "target_roulette": "Joacă ruletă",
   "target_threecard": "Joacă three card poker",
-  "prompt": "Apasă E: %s"
+  "prompt": "Apasă E: %s",
+  "win_label": "Câștig",
+  "paytable": "Tabel de plăți",
+  "pay_three": "3 pe linie, ori miza",
+  "pay_two_cherries": "Orice 2 cireșe"
 }

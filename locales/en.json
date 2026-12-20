@@ -82,5 +82,9 @@
   "target_blackjack": "Play blackjack",
   "target_roulette": "Play roulette",
   "target_threecard": "Play three card poker",
-  "prompt": "Press E: %s"
+  "prompt": "Press E: %s",
+  "win_label": "Win",
+  "paytable": "Pay table",
+  "pay_three": "3 in a row, times your bet",
+  "pay_two_cherries": "Any 2 cherries"
 }

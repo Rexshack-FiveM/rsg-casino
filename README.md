@@ -35,3 +35,6 @@ With rsg-target running, hold the target key (Left Alt), aim at the cage, a slot
 
 ## Dealers
 Blackjack tables have a casino dealer ped with the game's own idle and card check animations (`Config.Dealers`). Not tested in game; check coordinates and animations there.
+
+## Slots look
+The slot window is a machine cabinet with three scrolling reels (three rows, the middle row is the pay line), LED displays for chips, bet and win, chip-style bet buttons, a pay table beside it, and Space or Enter to spin. The win is shown with text, stars, a flashing pay line and a counter, not colour alone. Animations stop when the system asks for reduced motion.

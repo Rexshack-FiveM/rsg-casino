@@ -82,5 +82,9 @@
   "target_blackjack": "Jouer au blackjack",
   "target_roulette": "Jouer à la roulette",
   "target_threecard": "Jouer au three card poker",
-  "prompt": "Appuyez sur E : %s"
+  "prompt": "Appuyez sur E : %s",
+  "win_label": "Gain",
+  "paytable": "Table des gains",
+  "pay_three": "3 alignés, fois votre mise",
+  "pay_two_cherries": "2 cerises"
 }

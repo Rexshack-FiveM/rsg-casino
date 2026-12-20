@@ -82,5 +82,9 @@
   "target_blackjack": "Jugar al blackjack",
   "target_roulette": "Jugar a la ruleta",
   "target_threecard": "Jugar al three card poker",
-  "prompt": "Pulsa E: %s"
+  "prompt": "Pulsa E: %s",
+  "win_label": "Premio",
+  "paytable": "Tabla de premios",
+  "pay_three": "3 en línea, por tu apuesta",
+  "pay_two_cherries": "Cualquier 2 cerezas"
 }

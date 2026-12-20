@@ -82,5 +82,9 @@
   "target_blackjack": "Blackjack spielen",
   "target_roulette": "Roulette spielen",
   "target_threecard": "Three Card Poker spielen",
-  "prompt": "E drücken: %s"
+  "prompt": "E drücken: %s",
+  "win_label": "Gewinn",
+  "paytable": "Gewinntabelle",
+  "pay_three": "3 in einer Reihe, mal dein Einsatz",
+  "pay_two_cherries": "Beliebige 2 Kirschen"
 }

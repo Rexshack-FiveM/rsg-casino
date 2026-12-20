@@ -52,7 +52,8 @@ function stopTimer() { if (S.timer) { clearInterval(S.timer); S.timer = null } }
 
 function frame(title, small, ...content) {
   stopTimer()
-  root.replaceChildren(h('div', { class: 'win' + (small ? ' small' : ''), role: 'dialog', 'aria-label': title },
+  if (S.keyHandler) { document.removeEventListener('keydown', S.keyHandler); S.keyHandler = null }
+  root.replaceChildren(h('div', { class: 'win' + (small === true ? ' small' : small ? ' ' + small : ''), role: 'dialog', 'aria-label': title },
     h('div', { class: 'head' },
       h('h1', { text: title }),
       h('span', { class: 'pill', id: 'chipPill' }, h('span', { text: t('chips') + ': ' }), h('b', { id: 'chipCount', text: num(S.chips) })),
@@ -92,56 +93,131 @@ function drawCage() {
 }
 
 /* ---------------------------------------------------------------- slots */
+// Shared gradients, referenced by every symbol (one hidden svg in the page).
+const defs = svgEl('svg', { width: 0, height: 0, style: 'position:absolute', 'aria-hidden': 'true' }, svgEl('defs', {},
+  ...[['gold', '#fde68a', '#d97706'], ['red', '#fdba74', '#b84800'], ['lemon', '#fef9c3', '#eab308'], ['teal', '#ccfbf1', '#0d9488'], ['silver', '#ffffff', '#9ca3af']].map(([id, a, b]) =>
+    svgEl('linearGradient', { id: 'g-' + id, x1: 0, y1: 0, x2: 0, y2: 1 }, svgEl('stop', { offset: '0', 'stop-color': a }), svgEl('stop', { offset: '1', 'stop-color': b })))))
+document.body.append(defs)
+const shape = (tag, attrs) => svgEl(tag, { 'stroke-linejoin': 'round', ...attrs })
 const SYMBOL = {
-  cherry: () => [svgEl('circle', { cx: 28, cy: 62, r: 14, fill: '#fb923c' }), svgEl('circle', { cx: 56, cy: 66, r: 14, fill: '#fb923c' }), svgEl('path', { d: 'M28 48 Q40 14 62 10 M56 52 Q58 30 62 10', stroke: '#2dd4bf', 'stroke-width': 4, fill: 'none' })],
-  lemon: () => [svgEl('ellipse', { cx: 42, cy: 44, rx: 30, ry: 20, fill: '#fde047' }), svgEl('path', { d: 'M12 44 L4 40 M72 44 L80 40', stroke: '#fde047', 'stroke-width': 5 })],
-  bell: () => [svgEl('path', { d: 'M42 8 C20 8 18 34 14 52 L70 52 C66 34 64 8 42 8 Z', fill: '#fbbf24' }), svgEl('circle', { cx: 42, cy: 62, r: 8, fill: '#fbbf24' })],
-  bar: () => [svgEl('rect', { x: 6, y: 24, width: 72, height: 38, rx: 6, fill: '#e5e7eb' }), svgEl('text', { x: 42, y: 52, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800, fill: '#111827' }, document.createTextNode('BAR'))],
-  seven: () => [svgEl('text', { x: 42, y: 66, 'text-anchor': 'middle', 'font-size': 76, 'font-weight': 900, fill: '#fb923c' }, document.createTextNode('7'))],
-  diamond: () => [svgEl('polygon', { points: '42,6 76,36 42,78 8,36', fill: '#2dd4bf' }), svgEl('polygon', { points: '42,6 56,36 42,78 28,36', fill: '#99f6e4' })],
+  cherry: () => [shape('path', { d: 'M28 50 Q36 16 62 10 M56 54 Q58 30 62 10', stroke: '#0d9488', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }),
+    shape('circle', { cx: 28, cy: 62, r: 15, fill: 'url(#g-red)', stroke: '#7c2d00', 'stroke-width': 2 }), shape('circle', { cx: 56, cy: 66, r: 15, fill: 'url(#g-red)', stroke: '#7c2d00', 'stroke-width': 2 }),
+    shape('circle', { cx: 23, cy: 57, r: 4, fill: '#fff', opacity: '.7' }), shape('circle', { cx: 51, cy: 61, r: 4, fill: '#fff', opacity: '.7' })],
+  lemon: () => [shape('path', { d: 'M6 42 Q10 18 42 16 Q74 18 78 42 Q74 66 42 68 Q10 66 6 42 Z', fill: 'url(#g-lemon)', stroke: '#854d0e', 'stroke-width': 2.5 }),
+    shape('path', { d: 'M50 16 Q58 4 68 8 Q62 18 50 16 Z', fill: '#2dd4bf', stroke: '#0f766e', 'stroke-width': 2 }), shape('ellipse', { cx: 30, cy: 34, rx: 10, ry: 5, fill: '#fff', opacity: '.55' })],
+  bell: () => [shape('path', { d: 'M42 8 C22 8 20 32 16 50 L68 50 C64 32 62 8 42 8 Z', fill: 'url(#g-gold)', stroke: '#92400e', 'stroke-width': 2.5 }),
+    shape('rect', { x: 10, y: 50, width: 64, height: 8, rx: 4, fill: 'url(#g-gold)', stroke: '#92400e', 'stroke-width': 2.5 }),
+    shape('circle', { cx: 42, cy: 66, r: 7, fill: 'url(#g-gold)', stroke: '#92400e', 'stroke-width': 2 }), shape('path', { d: 'M30 20 Q26 34 25 44', stroke: '#fff', 'stroke-width': 4, fill: 'none', opacity: '.6', 'stroke-linecap': 'round' })],
+  bar: () => [shape('rect', { x: 5, y: 22, width: 74, height: 40, rx: 7, fill: 'url(#g-silver)', stroke: '#374151', 'stroke-width': 3 }),
+    shape('rect', { x: 10, y: 27, width: 64, height: 30, rx: 4, fill: 'none', stroke: '#374151', 'stroke-width': 1.5 }),
+    svgEl('text', { x: 42, y: 51, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 900, 'letter-spacing': 2, fill: '#111827' }, document.createTextNode('BAR'))],
+  seven: () => [svgEl('text', { x: 42, y: 68, 'text-anchor': 'middle', 'font-size': 82, 'font-weight': 900, 'font-family': 'Georgia, serif', fill: 'url(#g-red)', stroke: '#fde68a', 'stroke-width': 3, 'paint-order': 'stroke' }, document.createTextNode('7'))],
+  diamond: () => [shape('polygon', { points: '42,6 74,32 42,78 10,32', fill: 'url(#g-teal)', stroke: '#115e59', 'stroke-width': 2.5 }),
+    shape('polygon', { points: '10,32 74,32 42,78', fill: '#14b8a6', opacity: '.45' }), shape('polygon', { points: '42,6 56,32 42,78 28,32', fill: '#fff', opacity: '.35' }), shape('path', { d: 'M10 32 H74', stroke: '#115e59', 'stroke-width': 1.5 })],
 }
 const SYMBOLS = Object.keys(SYMBOL)
 const symbolSvg = id => svgEl('svg', { viewBox: '0 0 84 84', role: 'img', 'aria-label': id }, ...(SYMBOL[id] || SYMBOL.cherry)())
+const rnd = () => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]
+const cellOf = id => h('div', { class: 'cell' }, symbolSvg(id))
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function drawSlots(slot) {
   S.bet = S.bet || slot.bets[0]
-  const reels = [0, 1, 2].map(() => h('div', { class: 'reel' }, symbolSvg('seven')))
+  // A reel shows three rows; the middle one is the pay line. Spinning scrolls a looping strip.
+  const makeReel = () => {
+    const strip = h('div', { class: 'strip' }, [cellOf(rnd()), cellOf('seven'), cellOf(rnd())])
+    return { el: h('div', { class: 'reel' }, strip), strip }
+  }
+  const reels = [makeReel(), makeReel(), makeReel()]
+  const startSpin = r => {
+    const ids = SYMBOLS.concat(SYMBOLS).concat(SYMBOLS.slice().reverse()).slice(0, SYMBOLS.length * 2)
+    r.strip.replaceChildren(...ids.map(cellOf))
+    r.strip.className = 'strip spin'
+    r.el.classList.add('spinning')
+  }
+  const stopSpin = (r, id) => {
+    r.strip.replaceChildren(cellOf(rnd()), cellOf(id), cellOf(rnd()))
+    r.strip.className = 'strip land'
+    r.el.classList.remove('spinning')
+  }
   const msg = h('div', { class: 'slotmsg', 'aria-live': 'polite' })
-  const spinBtn = h('button', { class: 'primary', text: t('spin') })
-  const betBtns = slot.bets.map(b => h('button', { class: S.bet === b ? 'on' : '', text: num(b), onclick: () => { if (S.spinning) return; S.bet = b; betBtns.forEach(x => x.classList.toggle('on', x.textContent === num(b))) } }))
-  spinBtn.onclick = async () => {
+  const winLed = h('b', { 'aria-hidden': 'true', text: '0' })
+  const betLed = h('b', { text: num(S.bet) })
+  const chipLed = h('b', { text: num(slot.chips) })
+  const led = (label, el) => h('div', { class: 'led' }, h('span', { text: label }), el)
+  const payline = h('div', { class: 'payline', 'aria-hidden': 'true' })
+  const spinBtn = h('button', { class: 'spinbtn', text: t('spin') })
+  const betBtns = slot.bets.map(b => h('button', { class: 'betchip' + (S.bet === b ? ' on' : ''), text: num(b), 'aria-pressed': String(S.bet === b),
+    onclick: () => { if (S.spinning) return; S.bet = b; betLed.textContent = num(b); betBtns.forEach(x => { const on = x.textContent === num(b); x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) }) } }))
+
+  const countUp = (to) => {
+    if (reduceMotion() || to <= 0) { winLed.textContent = num(to); return }
+    const t0 = performance.now()
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 700)
+      winLed.textContent = num(Math.round(to * k))
+      if (k < 1 && document.body.contains(winLed)) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+
+  const spin = async () => {
     if (S.spinning) return
     S.spinning = true
     spinBtn.disabled = true
     msg.textContent = ''
     msg.className = 'slotmsg'
-    reels.forEach(r => r.classList.add('spin'))
-    const anim = setInterval(() => reels.forEach(r => { if (r.classList.contains('spin')) r.replaceChildren(symbolSvg(SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)])) }), 90)
+    winLed.textContent = '0'
+    root.querySelector('.machine')?.classList.remove('won')
+    payline.classList.remove('hit')
+    reels.forEach(startSpin)
     const res = await post('slotSpin', { bet: S.bet })
     if (!res.ok) {
-      clearInterval(anim)
-      reels.forEach(r => r.classList.remove('spin'))
+      reels.forEach(r => { r.strip.className = 'strip'; r.el.classList.remove('spinning') })
       S.spinning = false
       spinBtn.disabled = false
       return failed(res)
     }
     for (let i = 0; i < 3; i++) {
-      await new Promise(r => setTimeout(r, 450))
-      reels[i].classList.remove('spin')
-      reels[i].replaceChildren(symbolSvg(res.reels[i]))
+      await new Promise(r => setTimeout(r, reduceMotion() ? 120 : 520))
+      stopSpin(reels[i], res.reels[i])
     }
-    clearInterval(anim)
+    await new Promise(r => setTimeout(r, reduceMotion() ? 0 : 280))
     setChips(res.chips)
-    msg.textContent = res.win > 0 ? t('you_won', num(res.win)) : t('no_win')
-    msg.className = res.win > 0 ? 'slotmsg win' : 'slotmsg'
+    chipLed.textContent = num(res.chips)
+    const won = res.win > 0
+    msg.textContent = won ? t('you_won', num(res.win)) : t('no_win')
+    msg.className = won ? 'slotmsg win' : 'slotmsg'
+    if (won) {
+      // Not colour alone: the line flashes, a star marks the message and the win counter counts up.
+      payline.classList.add('hit')
+      root.querySelector('.machine')?.classList.add('won')
+      countUp(res.win)
+    }
     S.spinning = false
     spinBtn.disabled = false
   }
+  spinBtn.onclick = spin
+  // Space or Enter spins when no button has the focus.
+  S.keyHandler = e => { if ((e.key === ' ' || e.key === 'Enter') && e.target === document.body) { e.preventDefault(); spin() } }
+  document.addEventListener('keydown', S.keyHandler)
+
+  const payRow = (id, pay, label) => h('div', { class: 'payrow' }, h('span', { class: 'psym' }, symbolSvg(id)), h('span', { class: 'pdesc', text: label || '' }), h('b', { text: 'x' + num(pay) }))
+  const paytable = h('div', { class: 'paytable' }, h('h2', { text: t('paytable') }), h('div', { class: 'dim', text: t('pay_three') }),
+    ...(slot.pays || []).slice().sort((a, b) => b.pay - a.pay).map(p => payRow(p.id, p.pay)),
+    slot.two ? payRow('cherry', slot.two, t('pay_two_cherries')) : null)
+
   setChips(slot.chips)
-  frame(t('slots_title'), true,
-    h('div', { class: 'reels' }, reels), msg,
-    h('div', { class: 'row', style: 'justify-content:center' }, h('span', { class: 'dim', text: t('bet_label') }), betBtns),
-    h('div', { class: 'row', style: 'justify-content:center' }, spinBtn))
+  frame(t('slots_title'), 'slotwin',
+    h('div', { class: 'slotlayout' },
+      h('div', { class: 'machine' },
+        h('div', { class: 'marquee', 'aria-hidden': 'true' }, Array.from({ length: 14 }, (_, i) => h('i', { style: `animation-delay:${(i % 2) * 0.5}s` }))),
+        h('div', { class: 'window' }, h('div', { class: 'reels' }, reels.map(r => r.el)), payline, h('div', { class: 'gloss', 'aria-hidden': 'true' })),
+        msg,
+        h('div', { class: 'leds' }, led(t('chips'), chipLed), led(t('bet_label'), betLed), led(t('win_label'), winLed)),
+        h('div', { class: 'betrow' }, h('span', { class: 'dim', text: t('bet_label') }), betBtns),
+        h('div', { class: 'row', style: 'justify-content:center' }, spinBtn)),
+      paytable))
 }
 
 /* ---------------------------------------------------------------- tables */

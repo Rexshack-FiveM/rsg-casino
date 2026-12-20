@@ -82,5 +82,9 @@
   "target_blackjack": "Παίξε μπλάκτζακ",
   "target_roulette": "Παίξε ρουλέτα",
   "target_threecard": "Παίξε three card poker",
-  "prompt": "Πάτα E: %s"
+  "prompt": "Πάτα E: %s",
+  "win_label": "Κέρδος",
+  "paytable": "Πίνακας πληρωμών",
+  "pay_three": "3 στη σειρά, φορές το ποντάρισμα",
+  "pay_two_cherries": "Οποιαδήποτε 2 κεράσια"
 }

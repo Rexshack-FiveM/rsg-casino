@@ -50,3 +50,6 @@ Channel `casino` (set `set rsg_webhook_casino "..."` or `set rsg_webhook`). Even
 
 ## Dealers (v1.1.0)
 `Config.Dealers` (`Enabled`, `SpawnDistance`, `Model`, `ModelMale`) and a `dealer = { coords, heading }` entry per blackjack table in `Config.Tables`. Dealers are local peds created near the player, so they cost the server nothing. Blackjack tables bj3 and bj4 were added.
+
+## Slots window (v1.2.0)
+Pure NUI change: no server or maths change. The client sends the pay table (symbol and pay, from `Config.Reels` and `Config.TwoCherries`) to the window. Symbols are SVG with shared gradients and differ by shape as well as colour. `prefers-reduced-motion` turns the scrolling, blinking and flashing off.

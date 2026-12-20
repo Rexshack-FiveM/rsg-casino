@@ -82,5 +82,9 @@
   "target_blackjack": "Blackjack spelen",
   "target_roulette": "Roulette spelen",
   "target_threecard": "Three Card Poker spelen",
-  "prompt": "Druk op E: %s"
+  "prompt": "Druk op E: %s",
+  "win_label": "Winst",
+  "paytable": "Uitbetalingstabel",
+  "pay_three": "3 op een rij, keer je inzet",
+  "pay_two_cherries": "Elke 2 kersen"
 }

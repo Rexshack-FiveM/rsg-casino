@@ -82,5 +82,9 @@
   "target_blackjack": "ブラックジャックを遊ぶ",
   "target_roulette": "ルーレットを遊ぶ",
   "target_threecard": "スリーカードポーカーを遊ぶ",
-  "prompt": "Eを押す: %s"
+  "prompt": "Eを押す: %s",
+  "win_label": "配当",
+  "paytable": "配当表",
+  "pay_three": "3つ揃いでベットの倍数",
+  "pay_two_cherries": "チェリー2つ"
 }

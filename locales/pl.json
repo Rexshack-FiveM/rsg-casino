@@ -82,5 +82,9 @@
   "target_blackjack": "Zagraj w blackjacka",
   "target_roulette": "Zagraj w ruletkę",
   "target_threecard": "Zagraj w three card poker",
-  "prompt": "Naciśnij E: %s"
+  "prompt": "Naciśnij E: %s",
+  "win_label": "Wygrana",
+  "paytable": "Tabela wypłat",
+  "pay_three": "3 w rzędzie, razy stawka",
+  "pay_two_cherries": "Dowolne 2 wiśnie"
 }
