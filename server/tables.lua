@@ -73,6 +73,27 @@ end
 local REDS = {}
 for _, n in ipairs({ 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36 }) do REDS[n] = true end
 
+-- Inside bets that cover several numbers: split (2), street (3), corner (4), six line (6) and the ones that include the zero. The key is
+-- 'm:' and the numbers, lowest first (m:5,6 / m:1,2,3 / m:4,5,7,8 / m:1,2,3,4,5,6 / m:0,2,3). Only these exact sets exist.
+local COMBOS = {}
+do
+    local function add(...)
+        local l = { ... }
+        table.sort(l)
+        local set = {}
+        for _, n in ipairs(l) do set[n] = true end
+        COMBOS['m:' .. table.concat(l, ',')] = { count = #l, set = set }
+    end
+    for n = 1, 36 do
+        if n % 3 ~= 0 then add(n, n + 1) end -- up and down inside a column
+        if n <= 33 then add(n, n + 3) end -- along a row
+        if n % 3 == 1 then add(n, n + 1, n + 2) end -- street
+        if n % 3 ~= 0 and n <= 32 then add(n, n + 1, n + 3, n + 4) end -- corner
+        if n % 3 == 1 and n <= 31 then add(n, n + 1, n + 2, n + 3, n + 4, n + 5) end -- six line
+    end
+    add(0, 1) add(0, 2) add(0, 3) add(0, 1, 2) add(0, 2, 3) add(0, 1, 2, 3)
+end
+
 -- Returns what a winning chip on this bet turns into (stake included), or nil when the bet does not exist.
 local function rouletteReturn(key)
     if type(key) ~= 'string' then return nil end
@@ -80,10 +101,14 @@ local function rouletteReturn(key)
     if n then n = tonumber(n) return n <= 36 and 36 or nil end
     if key == 'red' or key == 'black' or key == 'odd' or key == 'even' or key == 'low' or key == 'high' then return 2 end
     if key == 'd1' or key == 'd2' or key == 'd3' or key == 'c1' or key == 'c2' or key == 'c3' then return 3 end
+    local m = COMBOS[key]
+    if m then return 36 // m.count end
     return nil
 end
 
 local function rouletteWins(key, r)
+    local m = COMBOS[key]
+    if m then return m.set[r] == true end
     local n = key:match('^n:(%d+)$')
     if n then return tonumber(n) == r end
     if r == 0 then return false end
@@ -475,6 +500,26 @@ Callback.register('bet', function(src, key, amount)
     else
         seat.bet = amount
     end
+    push(t)
+    return { ok = true }
+end)
+
+-- Takes back the chips on one roulette bet (right click on the layout); the rest of the bets stay.
+Callback.register('unbet', function(src, key)
+    local t = seatOf[src]
+    local seat = t and t.seats[src]
+    if not seat or seat.left then return fail('err_table') end
+    if t.phase ~= 'bet' or t.cfg.game ~= 'roulette' then return fail('err_phase') end
+    local ret = rouletteReturn(key)
+    local amount = ret and seat.bets and seat.bets[key]
+    if not amount or amount < 1 then return { ok = true } end
+    local profit = amount * (ret - 1)
+    Casino.release(profit)
+    seat.exp = math.max(0, (seat.exp or 0) - profit)
+    seat.staked = math.max(0, (seat.staked or 0) - amount)
+    seat.total = math.max(0, (seat.total or 0) - amount)
+    seat.bets[key] = nil
+    Casino.giveChips(src, amount)
     push(t)
     return { ok = true }
 end)

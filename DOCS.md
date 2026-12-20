@@ -145,3 +145,20 @@ Roulette now works like three card poker and blackjack: there is no window. You 
 - **Check in game:** the camera framing and the mouse-to-layout aim (the layout positions come from the decompiled script), the seat clip numbering, and the ball.
 - **Testing:** syntax, locale parity, the server simulation and a stubbed client run pass. Nothing has been tested in game.
 - **Overhead camera (1.10.0):** the layout camera looks straight down and is moved until the layout fills the screen width (it measures where the layout really lands). The mouse comes from a transparent NUI page that takes the focus while the camera is on (`SetNuiFocusKeepInput`, so push to talk and the seat keys keep working): it reports the position, left click and the wheel. The target is the bet whose on-screen position (the engine projects it) is closest to the mouse; the ghost chip only shows while betting. The layout rows were measured from a screenshot of the real table (rows 0.166 m apart, centres at 0.231, 0.397 and 0.563). With `Config.Debug` a yellow dot marks every bet on the screen and the console prints the target once a second.
+
+## Roulette inside bets (1.11.0)
+With the layout camera the mouse now picks the nearest point on the table, so you can bet on more than single numbers: **split** (two neighbouring numbers, 17:1), **street** (three in a row, 11:1), **corner** (four, 8:1), **six line** (six, 5:1), and next to the zero: 0-1, 0-2, 0-3 splits, 0-1-2 and 0-2-3 trios and the 0-1-2-3 basket. Aim at the middle of a number for a straight-up bet, at an edge between two numbers for a split, at a crossing for a corner, and at the near edge of a column for a street (or the crossing of two columns there for a six line). The bar names the target ("Split 5-6"). The keys and arrows still move over the single bets only.
+- Server: such a bet is the key `m:` plus the numbers (lowest first, for example `m:4,5,7,8`); only the real combinations are accepted (a table is built on start), a chip returns 36 divided by the count of numbers, and the house exposure check is the same as for other bets.
+- Locale keys added in all 10 languages: `rl_split`, `rl_street`, `rl_corner`, `rl_sixline`, `rl_trio`, `rl_basket`.
+- Untested in game; the street, six line and zero positions come from the measured layout and may need a small nudge.
+
+## Roulette: right click and side bar (1.11.0)
+- **Right click** on the layout takes back the chips on the bet under the mouse (server callback `unbet`: only that bet is refunded, the house exposure is released; the other bets stay). Only while betting is open.
+- With the layout camera the bar moves into the free strip on the right (the camera leaves room for it), so it no longer covers the table.
+- Locale key added in all 10 languages: `key_rl_remove`.
+
+## Roulette: result banner (1.11.0)
+When the ball has landed, a banner shows the winning number in a circle with its colour spelled out (Red with a diamond, Black, Zero with a dot), what it meant for you ("You won 350 chips" with a tick, "You lost 50 chips" with a cross, or "No bet placed") and the last 12 numbers. It appears in the result phase only, never while the wheel spins. Locale keys added in all 10 languages: `rl_zero`, `rl_won`, `rl_lost`, `rl_nobet`.
+
+## Roulette: winning marker (1.11.0)
+When the ball has landed, the marker prop of the game's own roulette script (`vw_prop_vw_marker_01a`, `_02a` as a fallback) lies on the winning number until the next round starts or the dealer is removed. The game has no dealer clip for placing it, so it appears without a hand animation. Its orientation and height are taken from the game's script and must be checked in game.

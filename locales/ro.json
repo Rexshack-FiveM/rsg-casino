@@ -104,5 +104,16 @@
   "rl_column": "Coloana %s",
   "rl_target": "Pe",
   "key_rl_mouse": "Țintește, clic pentru pariu, rotiță: valoarea jetonului",
-  "key_rl_view": "Camera mesei"
+  "key_rl_view": "Camera mesei",
+  "rl_split": "Split %s",
+  "rl_street": "Stradă %s",
+  "rl_corner": "Colț %s",
+  "rl_sixline": "Linie %s",
+  "rl_trio": "Trio %s",
+  "rl_basket": "Coș %s",
+  "key_rl_remove": "Retrage pariul",
+  "rl_zero": "Zero",
+  "rl_won": "Ai câștigat %s jetoane",
+  "rl_lost": "Ai pierdut %s jetoane",
+  "rl_nobet": "Niciun pariu"
 }

@@ -104,5 +104,16 @@
   "rl_column": "Columna %s",
   "rl_target": "En",
   "key_rl_mouse": "Apuntar, clic para apostar, rueda: valor de la ficha",
-  "key_rl_view": "Cámara del tapete"
+  "key_rl_view": "Cámara del tapete",
+  "rl_split": "Caballo %s",
+  "rl_street": "Calle %s",
+  "rl_corner": "Cuadro %s",
+  "rl_sixline": "Línea %s",
+  "rl_trio": "Trío %s",
+  "rl_basket": "Cuarteto %s",
+  "key_rl_remove": "Retirar la apuesta",
+  "rl_zero": "Cero",
+  "rl_won": "Has ganado %s fichas",
+  "rl_lost": "Has perdido %s fichas",
+  "rl_nobet": "Sin apuesta"
 }

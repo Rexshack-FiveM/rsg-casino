@@ -104,5 +104,16 @@
   "rl_column": "コラム %s",
   "rl_target": "対象",
   "key_rl_mouse": "狙う、クリックで賭ける、ホイール：チップの額",
-  "key_rl_view": "テーブルカメラ"
+  "key_rl_view": "テーブルカメラ",
+  "rl_split": "スプリット %s",
+  "rl_street": "ストリート %s",
+  "rl_corner": "コーナー %s",
+  "rl_sixline": "ライン %s",
+  "rl_trio": "トリオ %s",
+  "rl_basket": "バスケット %s",
+  "key_rl_remove": "ベットを取り消す",
+  "rl_zero": "ゼロ",
+  "rl_won": "%s枚のチップを獲得",
+  "rl_lost": "%s枚のチップを失いました",
+  "rl_nobet": "ベットなし"
 }

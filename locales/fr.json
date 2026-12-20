@@ -104,5 +104,16 @@
   "rl_column": "Colonne %s",
   "rl_target": "Sur",
   "key_rl_mouse": "Viser, clic pour miser, molette : valeur du jeton",
-  "key_rl_view": "Caméra du tapis"
+  "key_rl_view": "Caméra du tapis",
+  "rl_split": "Cheval %s",
+  "rl_street": "Transversale %s",
+  "rl_corner": "Carré %s",
+  "rl_sixline": "Sixain %s",
+  "rl_trio": "Trio %s",
+  "rl_basket": "Premier quatre %s",
+  "key_rl_remove": "Retirer la mise",
+  "rl_zero": "Zéro",
+  "rl_won": "Vous avez gagné %s jetons",
+  "rl_lost": "Vous avez perdu %s jetons",
+  "rl_nobet": "Aucune mise"
 }

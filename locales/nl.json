@@ -104,5 +104,16 @@
   "rl_column": "Kolom %s",
   "rl_target": "Op",
   "key_rl_mouse": "Richten, klik om in te zetten, wiel: chipwaarde",
-  "key_rl_view": "Tafelcamera"
+  "key_rl_view": "Tafelcamera",
+  "rl_split": "Split %s",
+  "rl_street": "Straat %s",
+  "rl_corner": "Hoek %s",
+  "rl_sixline": "Zeslijn %s",
+  "rl_trio": "Trio %s",
+  "rl_basket": "Mandje %s",
+  "key_rl_remove": "Inzet terugnemen",
+  "rl_zero": "Nul",
+  "rl_won": "Je hebt %s fiches gewonnen",
+  "rl_lost": "Je hebt %s fiches verloren",
+  "rl_nobet": "Geen inzet"
 }

@@ -398,6 +398,26 @@ function drawTable(v, first) {
 
 /* ---------------------------------------------------------------- seated bar (three card poker: no window, no mouse) */
 const bar = document.getElementById('bar')
+const rlres = document.getElementById('rlres')
+const RL_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
+const rlKind = n => (n === 0 ? 'zero' : RL_RED.has(n) ? 'red' : 'black')
+
+/* roulette: the number the ball landed on and what it meant for you (the colour is always spelled out, never colour alone) */
+function drawRlResult(v, mine) {
+  if (v.game !== 'roulette' || v.phase !== 'result' || v.result == null) { rlres.hidden = true; return }
+  const kind = rlKind(v.result)
+  let line, cls
+  if (!mine.result) { line = t('rl_nobet'); cls = '' }
+  else if (mine.result === 'win') { line = '\u2713 ' + t('rl_won', num(Math.max(0, mine.won || 0))); cls = 'good' }
+  else { line = '\u2717 ' + t('rl_lost', num(Math.abs(mine.won || 0))); cls = 'badres' }
+  rlres.replaceChildren(
+    h('div', { class: 'rlnum ' + kind, text: String(v.result) }),
+    h('div', { class: 'rlkind', text: kind === 'zero' ? t('rl_zero') : t(kind) }),
+    h('div', { class: 'rlline ' + cls, text: line }),
+    h('div', { class: 'hist' }, (v.history || []).slice(0, 12).map(n => h('span', { class: rlKind(n) === 'black' ? '' : rlKind(n), text: String(n) }))))
+  rlres.hidden = false
+}
+
 function drawBar(d) {
   if (d.labels) S.labels = d.labels
   const v = d.table
@@ -408,7 +428,7 @@ function drawBar(d) {
   const bj = v.game === 'blackjack'
   const rl = v.game === 'roulette'
   if (v.phase === 'bet' && rl) {
-    if (d.cam) hints.push(key('Mouse', t('key_rl_mouse')))
+    if (d.cam) hints.push(key('Mouse', t('key_rl_mouse')), key('Right click', t('key_rl_remove')))
     hints.push(key('\u25C0 \u25B6 \u25B2 \u25BC', t('key_rl_move')), key('E / X', t('key_rl_amount')), key('Enter', t('key_rl_bet', num(d.amount))), key('Z', t('key_rl_view')))
     if (mine.bet > 0) hints.push(key('Q', t('key_clear')))
   } else if (v.phase === 'bet') {
@@ -422,6 +442,7 @@ function drawBar(d) {
   if (v.phase === 'decide' && mine.bet > 0 && !mine.decided) hints.push(key('E', t('key_play')), key('X', t('key_fold')))
   hints.push(key('Backspace', t('key_leave')))
   const res = mine.result ? h('b', { class: 'res ' + (mine.result === 'win' ? 'good' : mine.result === 'push' ? '' : 'badres'), text: resultText(mine.result) + (mine.won ? ` (${mine.won > 0 ? '+' : ''}${num(mine.won)})` : '') }) : null
+  bar.className = rl && d.cam ? 'side' : ''
   bar.replaceChildren(
     h('div', { class: 'barrow' }, h('b', { text: v.label }), h('span', { text: phaseText(v) }), countEl),
     h('div', { class: 'barrow' },
@@ -433,6 +454,7 @@ function drawBar(d) {
       bj && mine.total && v.phase !== 'bet' && v.phase !== 'deal' ? h('span', { text: `${t('total')}: ${mine.total}` }) : null,
       res),
     h('div', { class: 'barrow hints' }, hints))
+  drawRlResult(v, mine)
   bar.hidden = false
   startCount(countEl, v.remaining)
 }
@@ -452,7 +474,7 @@ window.addEventListener('message', e => {
   } else if (d.action === 'aim') aim.hidden = !d.on
   else if (d.action === 'bar') drawBar(d)
   else if (d.action === 'table' && S.mode === 'table') drawTable(d.table)
-  else if (d.action === 'hide') { aim.hidden = true; stopTimer(); root.hidden = true; root.replaceChildren(); bar.hidden = true; bar.replaceChildren(); S.mode = null }
+  else if (d.action === 'hide') { aim.hidden = true; rlres.hidden = true; stopTimer(); root.hidden = true; root.replaceChildren(); bar.hidden = true; bar.replaceChildren(); S.mode = null }
 })
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !root.hidden) post('close') })
@@ -466,4 +488,5 @@ aim.addEventListener('mousemove', e => {
   if (first) requestAnimationFrame(() => { const p = aimPending; aimPending = null; post('aim', p) })
 })
 aim.addEventListener('mousedown', e => { if (e.button === 0) post('aimClick') })
+aim.addEventListener('contextmenu', e => { e.preventDefault(); post('aimRemove') })
 aim.addEventListener('wheel', e => { e.preventDefault(); post('aimWheel', { dir: e.deltaY }) }, { passive: false })

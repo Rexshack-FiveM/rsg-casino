@@ -135,3 +135,21 @@ kbd { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--dim); backgr
 
 #aim[hidden] { display: none; }
 #aim { position: fixed; inset: 0; cursor: crosshair; background: transparent; }
+
+/* roulette layout camera: the bar sits in the free strip on the right, so it never covers the table */
+#bar.side { left: auto; right: 1.2vw; bottom: auto; top: 50%; transform: translateY(-50%); min-width: 0; width: min(21vw, 340px); background: rgba(21, 26, 36, .88); }
+#bar.side .barrow { justify-content: flex-start; gap: 6px 12px; }
+#bar.side .hints { flex-direction: column; align-items: flex-start; gap: 4px; }
+
+/* roulette result */
+#rlres[hidden] { display: none; }
+#rlres { position: fixed; left: 50%; top: 9vh; transform: translateX(-50%); min-width: 260px; padding: 14px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(21, 26, 36, .93); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); pointer-events: none; }
+#rlres .rlnum { min-width: 86px; padding: 6px 16px; text-align: center; font-size: 56px; font-weight: 800; line-height: 1.1; border-radius: 50%; border: 4px solid #fff; background: #181b22; }
+#rlres .rlnum.red { background: #8f3500; }
+#rlres .rlnum.red::after { content: ' \25C6'; font-size: 16px; }
+#rlres .rlnum.zero { background: #00634a; }
+#rlres .rlnum.zero::after { content: ' \25CF'; font-size: 16px; }
+#rlres .rlkind { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+#rlres .rlline { font-size: 22px; font-weight: 700; }
+#rlres .rlline.good { color: #6fd08c; }
+#rlres .rlline.badres { color: #ff8a80; }

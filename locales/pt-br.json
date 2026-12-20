@@ -104,5 +104,16 @@
   "rl_column": "Coluna %s",
   "rl_target": "Em",
   "key_rl_mouse": "Mirar, clicar para apostar, roda: valor da ficha",
-  "key_rl_view": "Câmera da mesa"
+  "key_rl_view": "Câmera da mesa",
+  "rl_split": "Split %s",
+  "rl_street": "Rua %s",
+  "rl_corner": "Canto %s",
+  "rl_sixline": "Linha %s",
+  "rl_trio": "Trio %s",
+  "rl_basket": "Cesta %s",
+  "key_rl_remove": "Retirar a aposta",
+  "rl_zero": "Zero",
+  "rl_won": "Você ganhou %s fichas",
+  "rl_lost": "Você perdeu %s fichas",
+  "rl_nobet": "Sem aposta"
 }

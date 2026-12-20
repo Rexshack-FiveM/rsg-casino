@@ -502,8 +502,32 @@ local RL_ROW_Y = { 0.563, 0.397, 0.231 } -- the three number rows (far to near),
 
 -- Where the chips of a bet lie: table-local x (along the columns) and y, from the game's layout maths (cells of 0.0813 x 0.083, base
 -- offset -0.097, -0.42, height 0.947). The order of the three number rows is the one thing taken on faith: check it in game.
-local function rlSpot(key)
+local RL_ZERO_SPOT = { ['m:0,1'] = { 0, 0.231 }, ['m:0,2'] = { 0, 0.397 }, ['m:0,3'] = { 0, 0.563 }, ['m:0,1,2'] = { 0, 0.314 },
+    ['m:0,2,3'] = { 0, 0.48 }, ['m:0,1,2,3'] = { 0, 0.148 } }
+
+local function rlNumbers(key)
+    local l = {}
+    for n in key:sub(3):gmatch('%d+') do l[#l + 1] = tonumber(n) end
+    return l
+end
+
+local rlSpot
+function rlSpot(key)
     local x, y
+    if key:sub(1, 2) == 'm:' then
+        local z = RL_ZERO_SPOT[key]
+        if z then return z[1] - 0.097, z[2] - 0.42 end
+        local l = rlNumbers(key)
+        local sx, sy = 0, 0
+        for _, n in ipairs(l) do
+            local px, py = rlSpot('n:' .. n)
+            sx, sy = sx + px, sy + py
+        end
+        x, y = sx / #l + 0.097, sy / #l + 0.42
+        if #l == 3 then y = RL_ROW_Y[3] - 0.083 -- a street lies on the near edge of its column
+        elseif #l == 6 then y = RL_ROW_Y[3] - 0.083 end
+        return x - 0.097, y - 0.42
+    end
     local n = key:match('^n:(%d+)$')
     if n then
         n = tonumber(n)
@@ -516,6 +540,10 @@ local function rlSpot(key)
 end
 
 local function rlWins(key, r)
+    if key:sub(1, 2) == 'm:' then
+        for _, n in ipairs(rlNumbers(key)) do if n == r then return true end end
+        return false
+    end
     local n = key:match('^n:(%d+)$')
     if n then return tonumber(n) == r end
     if r == 0 then return false end
@@ -670,6 +698,7 @@ local function removeDealer(id)
         clearCards(d)
         bjClear(d)
         if d.ball and DoesEntityExist(d.ball) then DeleteEntity(d.ball) end
+        if d.marker and DoesEntityExist(d.marker) then DeleteEntity(d.marker) end
         if d.scene then DisposeSynchronizedScene(d.scene) end
         if DoesEntityExist(d.ped) then DeleteEntity(d.ped) end
     end
@@ -734,12 +763,35 @@ function dealerReact(v)
         if v.phase == 'bet' then
             d.rlToken = (d.rlToken or 0) + 1 -- a spin that is still running stops
             if d.ball and DoesEntityExist(d.ball) then DeleteEntity(d.ball) d.ball = nil end
+            if d.marker and DoesEntityExist(d.marker) then DeleteEntity(d.marker) end
+            d.marker = nil
             runSeq(d, {}) -- idle
             say(d, 'MINIGAME_DEALER_PLACE_BET')
         elseif v.phase == 'spin' then
             rlSpin(d, v)
             say(d, 'MINIGAME_DEALER_CLOSED_BETS')
         elseif v.phase == 'result' then
+            -- the marker of the game's own script (vw_prop_vw_marker_01a) lies on the winning number until the next round
+            if v.result ~= nil and not (d.marker and DoesEntityExist(d.marker)) then
+                local cfg = d.cfg
+                local m = GetHashKey('vw_prop_vw_marker_01a')
+                if not IsModelInCdimage(m) then m = GetHashKey('vw_prop_vw_marker_02a') end
+                if IsModelInCdimage(m) then
+                    RequestModel(m)
+                    local n = 0
+                    while not HasModelLoaded(m) and n < 50 do Wait(10) n = n + 1 end
+                    if HasModelLoaded(m) then
+                        local lx, ly = rlSpot('n:' .. v.result)
+                        local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
+                        local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947 + 0.002)
+                        d.marker = CreateObjectNoOffset(m, o.x, o.y, o.z, false, false, false)
+                        SetEntityHeading(d.marker, h)
+                        SetEntityCollision(d.marker, false, false)
+                        FreezeEntityPosition(d.marker, true)
+                        dbg('winning marker placed on', v.result)
+                    end
+                end
+            end
             -- the dealer clears the lost chips
             runSeq(d, { 'clear_chips_intro', 'clear_chips_zone1', 'clear_chips_zone2', 'clear_chips_zone3', 'clear_chips_outro' })
             local me = myRow(v)
@@ -986,7 +1038,7 @@ end
 -- camera, cut with the table top, and the closest spot of the layout becomes the target.
 -- The layout camera looks straight down at the layout and is moved until the layout (with a margin) just fills the screen width. This
 -- does not depend on how the game counts the field of view: the fit measures where the layout really lands on the screen.
-local RL_VIEW = { x0 = -0.2, x1 = 1.2, cx = 0.5, cy = 0.31 } -- layout coordinates (from its corner at -0.097/-0.42 on the table)
+local RL_VIEW = { x0 = -0.2, x1 = 1.45, cx = 0.625, cy = 0.31 } -- layout coordinates (from its corner at -0.097/-0.42 on the table)
 
 -- The mouse comes from a transparent NUI page that has the focus (and keeps the game's keys going, so push to talk and the seat keys work):
 -- the page reports the mouse position, clicks and the wheel. The game's own cursor controls did not follow the mouse here.
@@ -1047,7 +1099,23 @@ end
 
 local rlCursor -- below
 local RL_CELLS = {}
-for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
+for r, row in ipairs(RL_ROWS) do
+    for c2, key in ipairs(row) do
+        if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2, w = key:sub(1, 2) == 'n:' and 0.55 or 1.0 } end
+    end
+end
+-- the inside bets between the numbers (the mouse picks the nearest point: the middle of a number, an edge, a corner)
+do
+    local function add(...) RL_CELLS[#RL_CELLS + 1] = { key = 'm:' .. table.concat(table.pack(...), ','), m = true, w = 1.0 } end
+    for n = 1, 36 do
+        if n % 3 ~= 0 then add(n, n + 1) end
+        if n <= 33 then add(n, n + 3) end
+        if n % 3 == 1 then add(n, n + 1, n + 2) end
+        if n % 3 ~= 0 and n <= 32 then add(n, n + 1, n + 3, n + 4) end
+        if n % 3 == 1 and n <= 31 then add(n, n + 1, n + 2, n + 3, n + 4, n + 5) end
+    end
+    for _, k in ipairs({ 'm:0,1', 'm:0,2', 'm:0,3', 'm:0,1,2', 'm:0,2,3', 'm:0,1,2,3' }) do RL_CELLS[#RL_CELLS + 1] = { key = k, m = true, w = 1.0 } end
+end
 
 -- Moves the target to the bet closest to the mouse on the screen (the engine projects every bet; the mouse is controls 239/240, as in the game).
 local function rlAim(s)
@@ -1061,8 +1129,8 @@ local function rlAim(s)
         local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947)
         local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
         if on then
-            if Config.Debug then DrawRect(sx, sy, 0.004, 0.007, 255, 255, 0, 255) end -- debug: where every bet is on the screen
-            local dd = ((sx - nx) * w / hh) ^ 2 + (sy - ny) ^ 2
+            if Config.Debug and not cell.m then DrawRect(sx, sy, 0.004, 0.007, 255, 255, 0, 255) end -- debug: where every bet is on the screen
+            local dd = (((sx - nx) * w / hh) ^ 2 + (sy - ny) ^ 2) * (cell.w or 1.0)
             if dd < bd then best, bd, bx, by = cell, dd, sx, sy end
         end
     end
@@ -1071,7 +1139,13 @@ local function rlAim(s)
         print(('[rsg-casino] aim: mouse %.2f/%.2f -> %s at %.2f/%.2f'):format(nx, ny, best and best.key or '?', bx or -1, by or -1))
     end
     s.hit = nil
-    if best and (best.r ~= s.cr or best.c ~= s.cc) then s.cr, s.cc = best.r, best.c return true end
+    if not best then return false end
+    if best.m then
+        if s.mkey == best.key then return false end
+        s.mkey = best.key
+        return true
+    end
+    if s.mkey or best.r ~= s.cr or best.c ~= s.cc then s.mkey = nil s.cr, s.cc = best.r, best.c return true end
     return false
 end
 
@@ -1080,6 +1154,14 @@ local function rlLabel(key)
     if n then
         n = tonumber(n)
         return n == 0 and '0' or (tostring(n) .. ' ' .. (RL_REDS[n] and L('red') or L('black')))
+    end
+    if key:sub(1, 2) == 'm:' then
+        local l = rlNumbers(key)
+        local kind = ({ 'rl_split', 'rl_street', 'rl_corner', false, 'rl_sixline' })[#l]
+        if l[1] == 0 then kind = #l == 2 and 'rl_split' or #l == 3 and 'rl_trio' or 'rl_basket' end
+        local nums = {}
+        for i, v in ipairs(l) do nums[i] = tostring(v) end
+        return L(kind or 'rl_split', table.concat(nums, '-'))
     end
     local c, d = key:match('^c(%d)$'), key:match('^d(%d)$')
     if c then return L('rl_column', c) end
@@ -1096,7 +1178,7 @@ function rlCursor(s)
     end
     local row = RL_ROWS[s.cr]
     local col = math.max(1, math.min(s.cc, #row))
-    s.key = row[col]
+    s.key = s.mkey or row[col]
     s.target = rlLabel(s.key)
     -- the ghost chip (the one you would place) lies under the mouse, or on the spot of the target when the keys are used
     local cfg = tableConfig(s.v.id)
@@ -1109,18 +1191,21 @@ function rlCursor(s)
         if DoesEntityExist(s.ghost) then DeleteEntity(s.ghost) end
         s.ghost = nil
     end
-    if not s.ghost then
+    if not s.ghost and not s.ghostBusy then
+        s.ghostBusy = true -- the model wait below yields: a second call must not create a second chip
         local m = GetHashKey(name)
-        if not IsModelInCdimage(m) then dbg('ghost chip model not found:', name) return end
+        if not IsModelInCdimage(m) then s.ghostBusy = false dbg('ghost chip model not found:', name) return end
         RequestModel(m)
         local n = 0
         while not HasModelLoaded(m) and n < 50 do Wait(10) n = n + 1 end
         if HasModelLoaded(m) then
+            if s.ghost and DoesEntityExist(s.ghost) then DeleteEntity(s.ghost) end
             s.ghost = CreateObjectNoOffset(m, o.x, o.y, o.z, false, false, false)
             s.ghostName = name
             SetEntityCollision(s.ghost, false, false)
             SetEntityAlpha(s.ghost, 150, false)
         end
+        s.ghostBusy = false
     end
     if s.ghost and DoesEntityExist(s.ghost) then SetEntityCoordsNoOffset(s.ghost, o.x, o.y, o.z, false, false, false) SetEntityHeading(s.ghost, h) end
 end
@@ -1153,6 +1238,15 @@ end)
 RegisterNUICallback('aimClick', function(_, cb)
     local s = slim
     if s and s.cam then rlAim(s) sendBar(s) rlPlace(s) end
+    cb({})
+end)
+RegisterNUICallback('aimRemove', function(_, cb)
+    local s = slim
+    if s and s.cam and s.v.phase == 'bet' then
+        rlAim(s) sendBar(s)
+        local r = Callback.await('unbet', s.key)
+        if not (r and r.ok) then notify(L(r and r.err or 'err_generic')) end
+    end
     cb({})
 end)
 RegisterNUICallback('aimWheel', function(d, cb)
@@ -1194,6 +1288,7 @@ local function slimKeys(s)
             elseif s.rl and v.phase == 'bet' and (IsControlJustPressed(0, KEY.up) or IsControlJustPressed(0, KEY.down) or IsControlJustPressed(0, KEY.left) or IsControlJustPressed(0, KEY.right)) then
                 if IsControlJustPressed(0, KEY.up) then s.cr = math.max(1, s.cr - 1)
                 elseif IsControlJustPressed(0, KEY.down) then s.cr = math.min(#RL_ROWS, s.cr + 1) end
+                s.mkey = nil -- the arrows move over the single bets
                 local row = RL_ROWS[s.cr]
                 s.cc = math.max(1, math.min(s.cc, #row))
                 if IsControlJustPressed(0, KEY.left) then s.cc = s.cc > 1 and s.cc - 1 or #row

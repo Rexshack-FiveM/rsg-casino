@@ -104,5 +104,16 @@
   "rl_column": "Kolumna %s",
   "rl_target": "Na",
   "key_rl_mouse": "Celuj, kliknij by postawić, kółko: wartość żetonu",
-  "key_rl_view": "Kamera stołu"
+  "key_rl_view": "Kamera stołu",
+  "rl_split": "Split %s",
+  "rl_street": "Ulica %s",
+  "rl_corner": "Narożnik %s",
+  "rl_sixline": "Linia %s",
+  "rl_trio": "Trio %s",
+  "rl_basket": "Koszyk %s",
+  "key_rl_remove": "Cofnij zakład",
+  "rl_zero": "Zero",
+  "rl_won": "Wygrałeś %s żetonów",
+  "rl_lost": "Przegrałeś %s żetonów",
+  "rl_nobet": "Brak zakładu"
 }

@@ -104,5 +104,16 @@
   "rl_column": "Kolonne %s",
   "rl_target": "Auf",
   "key_rl_mouse": "Zielen, klicken zum Setzen, Rad: Chipwert",
-  "key_rl_view": "Tischkamera"
+  "key_rl_view": "Tischkamera",
+  "rl_split": "Cheval %s",
+  "rl_street": "Transversale %s",
+  "rl_corner": "Carré %s",
+  "rl_sixline": "Doppeltransversale %s",
+  "rl_trio": "Dreier %s",
+  "rl_basket": "Vierer %s",
+  "key_rl_remove": "Einsatz zurücknehmen",
+  "rl_zero": "Null",
+  "rl_won": "Du hast %s Chips gewonnen",
+  "rl_lost": "Du hast %s Chips verloren",
+  "rl_nobet": "Kein Einsatz"
 }

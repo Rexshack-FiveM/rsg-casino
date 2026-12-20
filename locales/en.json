@@ -104,5 +104,16 @@
   "rl_column": "Column %s",
   "rl_target": "On",
   "key_rl_mouse": "Aim, click to bet, wheel: chip value",
-  "key_rl_view": "Layout camera"
+  "key_rl_view": "Layout camera",
+  "rl_split": "Split %s",
+  "rl_street": "Street %s",
+  "rl_corner": "Corner %s",
+  "rl_sixline": "Six line %s",
+  "rl_trio": "Trio %s",
+  "rl_basket": "Basket %s",
+  "key_rl_remove": "Take the bet back",
+  "rl_zero": "Zero",
+  "rl_won": "You won %s chips",
+  "rl_lost": "You lost %s chips",
+  "rl_nobet": "No bet placed"
 }
