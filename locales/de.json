@@ -125,7 +125,8 @@
   "err_wheel_wait": "Du kannst das Rad noch nicht drehen",
   "wheel_won_car": "Du hast den %s gewonnen!",
   "target_horse": "Auf Pferde wetten",
-  "horse_help": "Q / E oder Mausrad: Einsatz ändern, Enter: wählen, Y: höchster Einsatz, Rücktaste: zurück oder verlassen",
+  "horse_help": "Maus: Pferd, Pfeile oder Wette platzieren anklicken, Rad: Einsatz, Rechtsklick: zurück. Tasten: 1-6, Q / E, Y, Leertaste, Rücktaste",
   "horse_won": "Dein Pferd hat gewonnen! Du gewinnst %s Chips",
-  "horse_lost": "Dein Pferd hat diesmal nicht gewonnen"
+  "horse_lost": "Dein Pferd hat diesmal nicht gewonnen",
+  "horse_pick": "Wähle zuerst ein Pferd (1-6)"
 }

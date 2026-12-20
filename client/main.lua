@@ -1228,35 +1228,6 @@ local function rlPlace(s)
     end)
 end
 
-RegisterNUICallback('aim', function(d, cb)
-    local s = slim
-    if s and s.cam and type(d) == 'table' then
-        s.cx, s.cy = math.max(0.0, math.min(1.0, tonumber(d.x) or 0.5)), math.max(0.0, math.min(1.0, tonumber(d.y) or 0.5))
-    end
-    cb({})
-end)
-RegisterNUICallback('aimClick', function(_, cb)
-    local s = slim
-    if s and s.cam then rlAim(s) sendBar(s) rlPlace(s) end
-    cb({})
-end)
-RegisterNUICallback('aimRemove', function(_, cb)
-    local s = slim
-    if s and s.cam and s.v.phase == 'bet' then
-        rlAim(s) sendBar(s)
-        local r = Callback.await('unbet', s.key)
-        if not (r and r.ok) then notify(L(r and r.err or 'err_generic')) end
-    end
-    cb({})
-end)
-RegisterNUICallback('aimWheel', function(d, cb)
-    local s = slim
-    if s and s.rl and s.v.phase == 'bet' and type(d) == 'table' then
-        s.idx = (tonumber(d.dir) or 0) < 0 and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
-        sendBar(s)
-    end
-    cb({})
-end)
 
 local function slimKeys(s)
     CreateThread(function()
@@ -1860,6 +1831,7 @@ local function hrSelection()
 end
 
 local function hrClose()
+    if hrOpen then rlFocus(false) end
     hrOpen = false
     hrBusy = false
     if hr.console then SetScaleformMovieAsNoLongerNeeded(hr.console) end
@@ -1882,7 +1854,8 @@ local function hrNewRace()
 end
 
 local function hrPlace()
-    if hr.state ~= 'pick' or (hr.horse or 0) < 1 then return end
+    if hr.state ~= 'pick' then return end
+    if (hr.horse or 0) < 1 then return notify(L('horse_pick')) end
     if hr.bet > hr.chips then return notify(L('err_chips')) end
     hr.state = 'wait'
     local r = Callback.await('horseBet', hr.horse, hr.bet)
@@ -1939,6 +1912,144 @@ RegisterNetEvent('rsg-casino:client:horseDone', function(d)
     end)
 end)
 
+
+-- Actions shared by the keys and the mouse.
+local hrSelecting = false
+
+local function hrPick(i)
+    if hr.state ~= 'pick' then return end
+    hr.horse = i
+    hrValues(hr.console, true)
+    BeginScaleformMovieMethod(hr.console, 'SET_DETAIL_HORSE')
+    ScaleformMovieMethodAddParamInt(i)
+    EndScaleformMovieMethod()
+end
+
+local function hrBump(dir)
+    if hr.state ~= 'pick' then return end
+    local nb = hr.bet + dir * (dir > 0 and hrStep(hr.bet) or hrStep(hr.bet - 1))
+    local top = math.min(hr.max, hr.chips)
+    hr.bet = math.max(hr.min, math.min(nb, top >= hr.min and top or hr.min))
+    hrValues(hr.console, true)
+end
+
+local function hrBiggest()
+    if hr.state ~= 'pick' then return end
+    local top = math.min(hr.max, hr.chips)
+    hr.bet = math.max(hr.min, top - (top >= 1000 and top % 500 or top % 100))
+    hrValues(hr.console, true)
+end
+
+local function hrTryPlace()
+    if hr.state ~= 'pick' then return end
+    if (hr.horse or 0) < 1 then return notify(L('horse_pick')) end
+    CreateThread(hrPlace)
+end
+
+local function hrBack()
+    if hr.state == 'pick' and (hr.horse or 0) > 0 then
+        hr.horse = 0
+        hrValues(hr.console, true)
+    else
+        hrClose()
+    end
+end
+
+-- Enter or a click: the screen's own highlight decides, and answers with a code.
+local function hrAcceptScreen()
+    if hrSelecting or hr.state ~= 'pick' then return end
+    hrSelecting = true
+    CreateThread(function()
+        BeginScaleformMovieMethod(hr.console, 'SET_INPUT_EVENT')
+        ScaleformMovieMethodAddParamFloat(201.0)
+        for _ = 1, 4 do ScaleformMovieMethodAddParamFloat(-1.0) end
+        EndScaleformMovieMethod()
+        local sel = hrSelection()
+        dbg('inside track: selection', sel)
+        if sel and sel >= 2 and sel <= 7 then hrPick(sel - 1)
+        elseif sel == 8 then hrBump(1)
+        elseif sel == 9 then hrBump(-1)
+        elseif sel == 10 then hrTryPlace()
+        elseif sel == 11 then hr.horse = 0 hrValues(hr.console, true) end
+        if Config.Debug then notify('inside track: selection ' .. tostring(sel)) end
+        hrSelecting = false
+    end)
+end
+
+-- Where the game's console puts things on a 16:9 screen (measured from the screen): the six horse rows, the bet arrows and the two buttons.
+local HR_ROWS_Y = { 0.31, 0.424, 0.537, 0.648, 0.761, 0.875 }
+local function hrHit(x, y)
+    if x >= 0.026 and x <= 0.323 then
+        for i, ry in ipairs(HR_ROWS_Y) do
+            if math.abs(y - ry) <= 0.054 then return 'horse', i end
+        end
+    end
+    if y >= 0.43 and y <= 0.53 then
+        if x >= 0.52 and x <= 0.60 then return 'bet', -1 end
+        if x >= 0.73 and x <= 0.82 then return 'bet', 1 end
+    end
+    if x >= 0.50 and x <= 0.83 then
+        if y >= 0.683 and y <= 0.78 then return 'place' end
+        if y >= 0.794 and y <= 0.89 then return 'cancel' end
+    end
+end
+
+-- the mouse layer (the same transparent NUI page the roulette uses)
+RegisterNUICallback('aim', function(d, cb)
+    if hrOpen and type(d) == 'table' then
+        local x, y = math.max(0.0, math.min(1.0, tonumber(d.x) or 0.5)), math.max(0.0, math.min(1.0, tonumber(d.y) or 0.5))
+        BeginScaleformMovieMethod(hr.console, 'SET_MOUSE_INPUT')
+        ScaleformMovieMethodAddParamFloat(x + 0.0)
+        ScaleformMovieMethodAddParamFloat(y + 0.0)
+        EndScaleformMovieMethod()
+        hr.mx, hr.my = x, y
+        return cb({})
+    end
+    local s = slim
+    if s and s.cam and type(d) == 'table' then
+        s.cx, s.cy = math.max(0.0, math.min(1.0, tonumber(d.x) or 0.5)), math.max(0.0, math.min(1.0, tonumber(d.y) or 0.5))
+    end
+    cb({})
+end)
+RegisterNUICallback('aimClick', function(_, cb)
+    if hrOpen then
+        if hr.state == 'pick' then
+            local kind, v = hrHit(hr.mx or 0.5, hr.my or 0.5)
+            if kind == 'horse' then hrPick(v)
+            elseif kind == 'bet' then hrBump(v)
+            elseif kind == 'place' then hrTryPlace()
+            elseif kind == 'cancel' then hrBack()
+            else hrAcceptScreen() end
+        end
+        return cb({})
+    end
+    local s = slim
+    if s and s.cam then rlAim(s) sendBar(s) rlPlace(s) end
+    cb({})
+end)
+RegisterNUICallback('aimRemove', function(_, cb)
+    if hrOpen then hrBack() return cb({}) end
+    local s = slim
+    if s and s.cam and s.v.phase == 'bet' then
+        rlAim(s) sendBar(s)
+        local r = Callback.await('unbet', s.key)
+        if not (r and r.ok) then notify(L(r and r.err or 'err_generic')) end
+    end
+    cb({})
+end)
+RegisterNUICallback('aimWheel', function(d, cb)
+    if hrOpen then
+        if type(d) == 'table' then hrBump((tonumber(d.dir) or 0) < 0 and 1 or -1) end
+        return cb({})
+    end
+    local s = slim
+    if s and s.rl and s.v.phase == 'bet' and type(d) == 'table' then
+        s.idx = (tonumber(d.dir) or 0) < 0 and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
+        sendBar(s)
+    end
+    cb({})
+end)
+
 local HR_BLOCK = { 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 44, 45, 47, 51, 52, 53, 54, 55, 58, 59, 63, 64, 75, 140, 141, 142, 143, 257, 263, 264 }
 
 local function useHorses()
@@ -1960,8 +2071,8 @@ local function useHorses()
     end
     hrOpen = true
     FreezeEntityPosition(ped, true)
+    rlFocus(true)
     notify(L('horse_help'))
-    local selecting = false
     CreateThread(function()
         while hrOpen do
             Wait(0)
@@ -1990,61 +2101,19 @@ local function useHorses()
                     ScaleformMovieMethodAddParamBool(false)
                     EndScaleformMovieMethod()
                 end
-                if (IsDisabledControlJustPressed(2, 201) or IsControlJustPressed(2, 201)) and not selecting then
-                    selecting = true
-                    CreateThread(function()
-                        BeginScaleformMovieMethod(hr.console, 'SET_INPUT_EVENT')
-                        ScaleformMovieMethodAddParamFloat(201.0)
-                        for _ = 1, 4 do ScaleformMovieMethodAddParamFloat(-1.0) end
-                        EndScaleformMovieMethod()
-                        local sel = hrSelection()
-                        dbg('inside track: selection', sel)
-                        if sel and sel >= 2 and sel <= 7 then
-                            hr.horse = sel - 1
-                            hrValues(hr.console, true)
-                            hrScreen(hr.console, 3)
-                            hr.screen = 3
-                        elseif sel == 8 or sel == 9 then
-                            local nb = hr.bet + (sel == 8 and 1 or -1) * hrStep(sel == 8 and hr.bet or hr.bet - 1)
-                            hr.bet = math.max(hr.min, math.min(hr.max, hr.chips < hr.min and hr.min or math.min(nb, hr.chips)))
-                            hrValues(hr.console, true)
-                        elseif sel == 10 then
-                            hrPlace()
-                        elseif sel == 11 then
-                            hr.horse = 0
-                            hrValues(hr.console, true)
-                            hrScreen(hr.console, 1)
-                            hr.screen = 1
-                        end
-                        selecting = false
-                    end)
+                if IsDisabledControlJustPressed(2, 201) or IsControlJustPressed(2, 201) then hrAcceptScreen() end
+                -- direct keys, independent of the screen's own highlight: 1-6 pick a horse, Q / E (LB / RB) or the wheel change the bet,
+                -- Y the biggest bet, Space (X) places it, Backspace goes back
+                for i = 1, 6 do
+                    if IsDisabledControlJustPressed(0, 156 + i) or IsControlJustPressed(0, 156 + i) then hrPick(i) end
                 end
-                if hr.screen == 3 then -- Q / E (LB / RB) or the mouse wheel change the bet without moving the highlight
-                    local dir = 0
-                    if IsDisabledControlJustPressed(2, 205) or IsControlJustPressed(2, 205) or IsDisabledControlJustPressed(0, 242) then dir = -1 end
-                    if IsDisabledControlJustPressed(2, 206) or IsControlJustPressed(2, 206) or IsDisabledControlJustPressed(0, 241) then dir = 1 end
-                    if dir ~= 0 then
-                        local nb = hr.bet + dir * (dir > 0 and hrStep(hr.bet) or hrStep(hr.bet - 1))
-                        local top = math.min(hr.max, hr.chips)
-                        hr.bet = math.max(hr.min, math.min(nb, top >= hr.min and top or hr.min))
-                        hrValues(hr.console, true)
-                    end
-                end
-                if IsControlJustPressed(2, 204) and hr.screen == 3 then -- Y: the biggest bet you can afford
-                    local top = math.min(hr.max, hr.chips)
-                    hr.bet = math.max(hr.min, top - (top >= 1000 and top % 500 or top % 100))
-                    hrValues(hr.console, true)
-                end
+                if IsDisabledControlJustPressed(2, 205) or IsControlJustPressed(2, 205) then hrBump(-1) end
+                if IsDisabledControlJustPressed(2, 206) or IsControlJustPressed(2, 206) then hrBump(1) end
+                if IsControlJustPressed(2, 204) then hrBiggest() end
+                if IsDisabledControlJustPressed(2, 203) or IsControlJustPressed(2, 203) then hrTryPlace() end
                 if IsDisabledControlJustPressed(2, 202) or IsControlJustPressed(2, 202) then
-                    if hr.screen == 3 then
-                        hr.horse = 0
-                        hrValues(hr.console, true)
-                        hrScreen(hr.console, 1)
-                        hr.screen = 1
-                    else
-                        hrClose()
-                        break
-                    end
+                    hrBack()
+                    if not hrOpen then break end
                 end
             elseif hr.state == 'done' and (IsDisabledControlJustPressed(2, 202) or IsControlJustPressed(2, 202)) then
                 hrClose()

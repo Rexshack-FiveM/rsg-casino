@@ -125,7 +125,8 @@
   "err_wheel_wait": "まだホイールを回せません",
   "wheel_won_car": "%sを獲得しました！",
   "target_horse": "競馬に賭ける",
-  "horse_help": "Q / E またはマウスホイール: ベット変更、Enter: 選択、Y: 最大ベット、Backspace: 戻る・退出",
+  "horse_help": "マウス: 馬・矢印・ベット確定をクリック、ホイール: ベット額、右クリック: 戻る。キー: 1-6、Q / E、Y、スペース、Backspace",
   "horse_won": "あなたの馬が勝ちました！%sチップ獲得",
-  "horse_lost": "今回はあなたの馬は勝てませんでした"
+  "horse_lost": "今回はあなたの馬は勝てませんでした",
+  "horse_pick": "先に馬を選んでください（1-6）"
 }

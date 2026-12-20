@@ -125,7 +125,8 @@
   "err_wheel_wait": "Vous ne pouvez pas encore tourner la roue",
   "wheel_won_car": "Vous avez gagné la %s !",
   "target_horse": "Parier sur les chevaux",
-  "horse_help": "Q / E ou molette : changer la mise, Entrée : choisir, Y : mise maximale, Retour arrière : retour ou quitter",
+  "horse_help": "Souris : cliquez sur un cheval, les flèches ou Parier, molette : mise, clic droit : retour. Touches : 1-6, Q / E, Y, Espace, Retour arrière",
   "horse_won": "Votre cheval a gagné ! Vous gagnez %s jetons",
-  "horse_lost": "Votre cheval n'a pas gagné cette fois"
+  "horse_lost": "Votre cheval n'a pas gagné cette fois",
+  "horse_pick": "Choisissez d'abord un cheval (1-6)"
 }

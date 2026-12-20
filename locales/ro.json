@@ -125,7 +125,8 @@
   "err_wheel_wait": "Nu poți învârti încă roata",
   "wheel_won_car": "Ai câștigat %s!",
   "target_horse": "Pariază pe cai",
-  "horse_help": "Q / E sau rotița mouse-ului: schimbă miza, Enter: alege, Y: miza maximă, Backspace: înapoi sau ieșire",
+  "horse_help": "Mouse: click pe un cal, pe săgeți sau pe Plasează pariul, rotița: miza, click dreapta: înapoi. Taste: 1-6, Q / E, Y, Spațiu, Backspace",
   "horse_won": "Calul tău a câștigat! Câștigi %s jetoane",
-  "horse_lost": "Calul tău nu a câștigat de data aceasta"
+  "horse_lost": "Calul tău nu a câștigat de data aceasta",
+  "horse_pick": "Alege mai întâi un cal (1-6)"
 }

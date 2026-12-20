@@ -125,7 +125,8 @@
   "err_wheel_wait": "Você ainda não pode girar a roda",
   "wheel_won_car": "Você ganhou o %s!",
   "target_horse": "Apostar nos cavalos",
-  "horse_help": "Q / E ou roda do mouse: mudar aposta, Enter: escolher, Y: maior aposta, Backspace: voltar ou sair",
+  "horse_help": "Mouse: clique em um cavalo, nas setas ou em Apostar, roda: aposta, botão direito: voltar. Teclas: 1-6, Q / E, Y, Espaço, Backspace",
   "horse_won": "Seu cavalo ganhou! Você ganha %s fichas",
-  "horse_lost": "Seu cavalo não ganhou desta vez"
+  "horse_lost": "Seu cavalo não ganhou desta vez",
+  "horse_pick": "Escolha um cavalo primeiro (1-6)"
 }

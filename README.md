@@ -105,16 +105,16 @@ The game's own wheel at the casino entrance (`vw_prop_vw_luckywheel_02a`, at 111
 ## Podium car (1.12.0)
 The prize car stands on the rotating podium in the main hall, as in the game: the game's podium prop (`vw_prop_vw_casino_podium_01a`, at 1100 / 220 / -50; it is spawned when the map does not have it) turns at 4 degrees a second and the car (`Config.Podium.model`, colours `Config.Podium.colour`) is attached to it. The car is a local, locked display model made when a player is within 70 m and removed when they leave, so it costs nothing elsewhere. The height above the podium is worked out from the podium's top and the car's size (`Config.Podium.zOffset` overrides it; `Config.Podium.zExtra` nudges it up or down in metres). The car segment of the Lucky Wheel wins this car (see below). Untested in game.
 
-## Inside Track (1.15.0)
+## Inside Track (1.16.0)
 
 The game's horse racing, single event, played alone. Use the target at one of the 16 betting terminals (`Config.Horse.consoles`, the game's own positions from `am_mp_casino`); the game's console screen (`HORSE_RACING_CONSOLE`) opens full screen and the wall screen (`HORSE_RACING_WALL`, render target `casinoscreen_02` on `vw_vwint01_betting_screen`) shows the same race to anyone within `Config.Horse.wallRange`.
 
 - **The board:** the server draws six of the game's 99 horses (`shared/horses.lua`: odds, silks and the game's name labels): two favourites, two mid-field and two long shots (`favouriteOdds`, `longshotOdds`).
-- **Playing:** Arrow keys (or the stick) move, Enter selects, Q / E (LB / RB) or the mouse wheel change the bet on the bet screen (steps of 100 up to 1,000 chips, then 500; `min`/`max`), as do the screen's own plus and minus buttons, Y sets the biggest bet you can afford, Backspace goes back or leaves. Enter on the bet screen places it. The payout shown is bet plus bet times the odds.
+- **Playing:** Keys 1-6 pick a horse, Space places the bet, Q / E (LB / RB) or the mouse wheel change the bet on the bet screen (steps of 100 up to 1,000 chips, then 500; `min`/`max`), as do the screen's own plus and minus buttons, Y sets the biggest bet you can afford, Backspace goes back or leaves. Enter on the bet screen places it. The payout shown is bet plus bet times the odds.
 - **The server decides:** it takes the chips, draws the result and sends the finishing order and race length; the client only plays it on the game's screens. A bet wins with probability `(1 - Config.Horse.edge) / (odds + 1)`, so the house keeps `edge` (10% by default) at the odds shown; the rest of the field is drawn by the game's weights (1 / odds). The house funds must be able to cover the win (`err_house` otherwise).
 - **Payout:** after the race (plus a few seconds), in chips, with a notification and the results and winner screens; a new race starts after about nine seconds, or Backspace leaves.
 - **Leaving mid race** forfeits the bet.
-- **Mouse** is not supported on the console in 1.15.0 (keyboard and stick only).
+- **Mouse (1.16.0):** click a horse row, the bet arrows, Place Bet or Cancel; the wheel changes the bet and a right click goes back. It uses the same transparent mouse page as the roulette and sends the pointer to the game's screen, so the screen highlights what you point at. The click areas are measured for a 16:9 screen (`HR_ROWS_Y` and `hrHit` in `client/main.lua`); on other shapes the game's own highlight is used as the fallback.
 - **Not done:** the Main Event (shared race), the Inside Track bet slips and the dealer-free betting animations. Untested in game; the scaleform screen numbers and selection codes come from the decompile, so if a screen shows the wrong page turn on `Config.Debug` (it prints each selection code) and tell me.
 - **Discord log:** results go through `Casino.log` (channel `casino`, event `result`, game `inside track`) at `Config.LogWin` and `Config.LogAlert`.
 
