@@ -123,5 +123,9 @@
   "wheel_won_item": "Vous avez gagné %s x %s",
   "wheel_title": "Roue de la Fortune",
   "err_wheel_wait": "Vous ne pouvez pas encore tourner la roue",
-  "wheel_won_car": "Vous avez gagné la %s !"
+  "wheel_won_car": "Vous avez gagné la %s !",
+  "target_horse": "Parier sur les chevaux",
+  "horse_help": "Flèches : déplacer, Entrée : choisir, Y : mise maximale, Retour arrière : retour ou quitter",
+  "horse_won": "Votre cheval a gagné ! Vous gagnez %s jetons",
+  "horse_lost": "Votre cheval n'a pas gagné cette fois"
 }

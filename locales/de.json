@@ -123,5 +123,9 @@
   "wheel_won_item": "Du hast %s x %s gewonnen",
   "wheel_title": "Glücksrad",
   "err_wheel_wait": "Du kannst das Rad noch nicht drehen",
-  "wheel_won_car": "Du hast den %s gewonnen!"
+  "wheel_won_car": "Du hast den %s gewonnen!",
+  "target_horse": "Auf Pferde wetten",
+  "horse_help": "Pfeiltasten: bewegen, Enter: wählen, Y: höchster Einsatz, Rücktaste: zurück oder verlassen",
+  "horse_won": "Dein Pferd hat gewonnen! Du gewinnst %s Chips",
+  "horse_lost": "Dein Pferd hat diesmal nicht gewonnen"
 }

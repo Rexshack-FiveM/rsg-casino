@@ -123,5 +123,9 @@
   "wheel_won_item": "Você ganhou %s x %s",
   "wheel_title": "Roda da Fortuna",
   "err_wheel_wait": "Você ainda não pode girar a roda",
-  "wheel_won_car": "Você ganhou o %s!"
+  "wheel_won_car": "Você ganhou o %s!",
+  "target_horse": "Apostar nos cavalos",
+  "horse_help": "Setas: mover, Enter: escolher, Y: maior aposta, Backspace: voltar ou sair",
+  "horse_won": "Seu cavalo ganhou! Você ganha %s fichas",
+  "horse_lost": "Seu cavalo não ganhou desta vez"
 }

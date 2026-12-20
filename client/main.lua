@@ -1746,12 +1746,314 @@ local function useWheel()
     end)
 end
 
+---------------------------------------------------------------- Inside Track
+-- The game's own horse racing screens (am_mp_casino): the console is a full screen scaleform movie (HORSE_RACING_CONSOLE) driven by input
+-- events, the wall is HORSE_RACING_WALL on the render target casinoscreen_02 of the prop vw_vwint01_betting_screen. The server draws the race.
+local hrOpen, hrBusy = false, false
+local hr = {}            -- the open session: console, wall, horses, odds, bet, horse, screen, state
+local hrWallMovie, hrWallId, hrWallTarget = nil, nil, 'casinoscreen_02'
+
+local function sfLoad(name)
+    local m = RequestScaleformMovieWithIgnoreSuperWidescreen and RequestScaleformMovieWithIgnoreSuperWidescreen(name) or RequestScaleformMovie(name)
+    local n = 0
+    while not HasScaleformMovieLoaded(m) and n < 300 do Wait(10) n = n + 1 end
+    return HasScaleformMovieLoaded(m) and m or nil
+end
+
+local function sfCall(m, method, ...)
+    if not m then return end
+    BeginScaleformMovieMethod(m, method)
+    for _, a in ipairs({ ... }) do
+        if math.type(a) == 'integer' then ScaleformMovieMethodAddParamInt(a)
+        elseif type(a) == 'number' then ScaleformMovieMethodAddParamFloat(a)
+        elseif type(a) == 'boolean' then ScaleformMovieMethodAddParamBool(a) end
+    end
+    EndScaleformMovieMethod()
+end
+
+local function hrLabel(label)
+    BeginTextCommandScaleformString(label)
+    EndTextCommandScaleformString()
+end
+
+local function hrPayout() local odds = hr.odds and hr.odds[hr.horse or 0] or 0 return hr.bet + hr.bet * odds end
+
+local function hrStep(bet) return bet >= 1000 and 500 or 100 end
+
+local function hrValues(m, single)
+    if not m then return end
+    BeginScaleformMovieMethod(m, 'SET_BETTING_VALUES')
+    ScaleformMovieMethodAddParamInt((hr.horse or 0) > 0 and hr.horse or 0)
+    ScaleformMovieMethodAddParamInt(hr.bet)
+    ScaleformMovieMethodAddParamInt(hr.chips)
+    ScaleformMovieMethodAddParamInt((hr.horse or 0) > 0 and hrPayout() or 0)
+    ScaleformMovieMethodAddParamBool(single)
+    EndScaleformMovieMethod()
+end
+
+local function hrHorses(m)
+    if not m then return end
+    sfCall(m, 'CLEAR_ALL_PLAYERS')
+    for i, id in ipairs(hr.horses) do
+        local h = HorseData[id]
+        BeginScaleformMovieMethod(m, 'SET_HORSE')
+        ScaleformMovieMethodAddParamInt(i)
+        hrLabel(h[6])
+        if h[1] == 1 then hrLabel('IT_EVENS') else ScaleformMovieMethodAddParamPlayerNameString(h[1] .. '/1') end
+        ScaleformMovieMethodAddParamInt(h[2])
+        ScaleformMovieMethodAddParamInt(h[3])
+        ScaleformMovieMethodAddParamInt(h[4])
+        ScaleformMovieMethodAddParamInt(h[5])
+        EndScaleformMovieMethod()
+    end
+    sfCall(m, 'SET_RACE_TYPE', true)
+    hrValues(m, true)
+end
+
+local function hrScreen(m, n) sfCall(m, 'SHOW_SCREEN', n) end
+
+local function hrWallStart()
+    local H = Config.Horse
+    if hrWallMovie or #(GetEntityCoords(PlayerPedId()) - H.wall) > H.wallRange then return end
+    if not IsNamedRendertargetRegistered(hrWallTarget) then RegisterNamedRendertarget(hrWallTarget, false) end
+    if not IsNamedRendertargetLinked(GetHashKey('vw_vwint01_betting_screen')) then LinkNamedRendertarget(GetHashKey('vw_vwint01_betting_screen')) end
+    hrWallId = GetNamedRendertargetRenderId(hrWallTarget)
+    if not hrWallId or hrWallId == -1 then return dbg('inside track: wall screen not found') end
+    hrWallMovie = sfLoad('HORSE_RACING_WALL')
+    if hrWallMovie then SetScaleformMovieToUseSuperLargeRt(hrWallMovie, true) end
+end
+
+local function hrWallStop()
+    if hrWallMovie then
+        SetScaleformMovieAsNoLongerNeeded(hrWallMovie)
+        hrWallMovie = nil
+    end
+    if IsNamedRendertargetRegistered(hrWallTarget) then ReleaseNamedRendertarget(hrWallTarget) end
+    hrWallId = nil
+end
+
+-- the wall draws on its own screen for as long as it is loaded
+CreateThread(function()
+    while true do
+        if hrWallMovie and hrWallId then
+            SetTextRenderId(hrWallId)
+            SetScriptGfxDrawOrder(4)
+            SetScriptGfxDrawBehindPausemenu(true)
+            DrawScaleformMovie(hrWallMovie, 0.5, 0.5, 0.999, 0.999, 255, 255, 255, 255, 0)
+            SetTextRenderId(GetDefaultScriptRendertargetRenderId())
+            Wait(0)
+        else
+            Wait(500)
+        end
+    end
+end)
+
+local function hrSelection()
+    local ret = (function()
+        BeginScaleformMovieMethod(hr.console, 'GET_CURRENT_SELECTION')
+        return EndScaleformMovieMethodReturnValue()
+    end)()
+    local n = 0
+    while not IsScaleformMovieMethodReturnValueReady(ret) and n < 50 do Wait(0) n = n + 1 end
+    if not IsScaleformMovieMethodReturnValueReady(ret) then return nil end
+    return GetScaleformMovieMethodReturnValueInt(ret)
+end
+
+local function hrClose()
+    hrOpen = false
+    hrBusy = false
+    if hr.console then SetScaleformMovieAsNoLongerNeeded(hr.console) end
+    hrWallStop()
+    local ped = PlayerPedId()
+    FreezeEntityPosition(ped, false)
+    hr = {}
+end
+
+local function hrNewRace()
+    local r = Callback.await('horseOpen')
+    if not (r and r.ok) then return false, r and r.err or 'err_generic' end
+    hr.horses, hr.odds, hr.chips, hr.min, hr.max, hr.name = r.horses, r.odds, r.chips, r.min, r.max, r.name
+    hr.bet, hr.horse, hr.screen, hr.state = r.min, 0, 1, 'pick'
+    hrHorses(hr.console)
+    hrHorses(hrWallMovie)
+    hrScreen(hr.console, 1)
+    hrScreen(hrWallMovie, 0)
+    return true
+end
+
+local function hrPlace()
+    if hr.state ~= 'pick' or (hr.horse or 0) < 1 then return end
+    if hr.bet > hr.chips then return notify(L('err_chips')) end
+    hr.state = 'wait'
+    local r = Callback.await('horseBet', hr.horse, hr.bet)
+    dbg('inside track: bet answer', r and r.ok, r and r.err)
+    if not (r and r.ok) then
+        hr.state = 'pick'
+        return notify(L(r and r.err or 'err_generic'))
+    end
+    hr.chips = r.chips
+    hr.state = 'run'
+    for _, m in ipairs({ hr.console, hrWallMovie }) do
+        if m then
+            BeginScaleformMovieMethod(m, 'START_RACE')
+            ScaleformMovieMethodAddParamFloat(r.duration + 0.0)
+            ScaleformMovieMethodAddParamInt(r.seed)
+            for i = 1, 6 do ScaleformMovieMethodAddParamInt(r.order[i]) end
+            ScaleformMovieMethodAddParamFloat(0.0)
+            ScaleformMovieMethodAddParamBool(false)
+            EndScaleformMovieMethod()
+        end
+    end
+    hrScreen(hr.console, 5)
+    hrScreen(hrWallMovie, 2)
+    PlaySoundFrontend(-1, 'Inside_Track_Start', 'DLC_AW_Casino_Track_Inside_Game_Sounds', true)
+end
+
+RegisterNetEvent('rsg-casino:client:horseDone', function(d)
+    if not hrOpen then return end
+    hr.chips = d.chips or hr.chips
+    hr.state = 'done'
+    local won = d.win and d.payout or 0
+    for _, m in ipairs({ hr.console, hrWallMovie }) do
+        if m then
+            BeginScaleformMovieMethod(m, 'SET_PLAYER_RESULT')
+            ScaleformMovieMethodAddParamPlayerNameString(hr.name or 'You')
+            ScaleformMovieMethodAddParamInt(won)
+            EndScaleformMovieMethod()
+        end
+    end
+    hrScreen(hr.console, 6)
+    hrScreen(hrWallMovie, 3)
+    SetTimeout(3500, function()
+        if hrOpen then
+            hrScreen(hr.console, 7)
+            hrScreen(hrWallMovie, 4)
+        end
+    end)
+    notify(d.win and L('horse_won', d.payout) or L('horse_lost'))
+    SetTimeout(9000, function()
+        if hrOpen and hr.state == 'done' then
+            local ok, err = hrNewRace()
+            if not ok then hrClose() notify(L(err)) end
+        end
+    end)
+end)
+
+local HR_BLOCK = { 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 44, 45, 47, 51, 52, 53, 54, 55, 58, 59, 63, 64, 75, 140, 141, 142, 143, 257, 263, 264 }
+
+local function useHorses()
+    if hrOpen or hrBusy or not (Config.Horse and Config.Horse.enabled) then return end
+    if slim or isOpen or wheelBusy then return notify(L('err_busy')) end
+    local ped = PlayerPedId()
+    if IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
+    hrBusy = true
+    hr.console = sfLoad('HORSE_RACING_CONSOLE')
+    if not hr.console then hrBusy = false return notify(L('err_generic')) end
+    hrWallStart()
+    local ok, err = hrNewRace()
+    if not ok then
+        SetScaleformMovieAsNoLongerNeeded(hr.console)
+        hrWallStop()
+        hr = {}
+        hrBusy = false
+        return notify(L(err))
+    end
+    hrOpen = true
+    FreezeEntityPosition(ped, true)
+    notify(L('horse_help'))
+    local selecting = false
+    CreateThread(function()
+        while hrOpen do
+            Wait(0)
+            for _, c in ipairs(HR_BLOCK) do DisableControlAction(0, c, true) end
+            HideHudAndRadarThisFrame()
+            SetScriptGfxDrawOrder(1)
+            DrawRect(0.5, 0.5, 1.0, 1.0, 0, 0, 0, 255)
+            SetScriptGfxDrawOrder(1)
+            DrawScaleformMovieFullscreen(hr.console, 255, 255, 255, 255, 0)
+            if IsEntityDead(PlayerPedId()) then hrClose() break end
+            if hr.state == 'pick' then
+                for _, c in ipairs({ 188, 187, 189, 190 }) do
+                    if IsDisabledControlJustPressed(2, c) or IsControlJustPressed(2, c) then
+                        BeginScaleformMovieMethod(hr.console, 'SET_INPUT_EVENT')
+                        ScaleformMovieMethodAddParamFloat(c + 0.0)
+                        for _ = 1, 4 do ScaleformMovieMethodAddParamFloat(-1.0) end
+                        EndScaleformMovieMethod()
+                    end
+                end
+                local gx, gy = GetControlValue(2, 195), GetControlValue(2, 196)
+                if gx ~= 127 or gy ~= 127 then
+                    BeginScaleformMovieMethod(hr.console, 'SET_ANALOG_STICK_INPUT')
+                    ScaleformMovieMethodAddParamBool(true)
+                    ScaleformMovieMethodAddParamInt(gx)
+                    ScaleformMovieMethodAddParamInt(gy)
+                    ScaleformMovieMethodAddParamBool(false)
+                    EndScaleformMovieMethod()
+                end
+                if (IsDisabledControlJustPressed(2, 201) or IsControlJustPressed(2, 201)) and not selecting then
+                    selecting = true
+                    CreateThread(function()
+                        BeginScaleformMovieMethod(hr.console, 'SET_INPUT_EVENT')
+                        ScaleformMovieMethodAddParamFloat(201.0)
+                        for _ = 1, 4 do ScaleformMovieMethodAddParamFloat(-1.0) end
+                        EndScaleformMovieMethod()
+                        local sel = hrSelection()
+                        dbg('inside track: selection', sel)
+                        if sel and sel >= 2 and sel <= 7 then
+                            hr.horse = sel - 1
+                            hrValues(hr.console, true)
+                            hrScreen(hr.console, 3)
+                            hr.screen = 3
+                        elseif sel == 8 or sel == 9 then
+                            local nb = hr.bet + (sel == 8 and 1 or -1) * hrStep(sel == 8 and hr.bet or hr.bet - 1)
+                            hr.bet = math.max(hr.min, math.min(hr.max, hr.chips < hr.min and hr.min or math.min(nb, hr.chips)))
+                            hrValues(hr.console, true)
+                        elseif sel == 10 then
+                            hrPlace()
+                        elseif sel == 11 then
+                            hr.horse = 0
+                            hrValues(hr.console, true)
+                            hrScreen(hr.console, 1)
+                            hr.screen = 1
+                        end
+                        selecting = false
+                    end)
+                end
+                if IsControlJustPressed(2, 204) and hr.screen == 3 then -- Y: the biggest bet you can afford
+                    local top = math.min(hr.max, hr.chips)
+                    hr.bet = math.max(hr.min, top - (top >= 1000 and top % 500 or top % 100))
+                    hrValues(hr.console, true)
+                end
+                if IsDisabledControlJustPressed(2, 202) or IsControlJustPressed(2, 202) then
+                    if hr.screen == 3 then
+                        hr.horse = 0
+                        hrValues(hr.console, true)
+                        hrScreen(hr.console, 1)
+                        hr.screen = 1
+                    else
+                        hrClose()
+                        break
+                    end
+                end
+            elseif hr.state == 'done' and (IsDisabledControlJustPressed(2, 202) or IsControlJustPressed(2, 202)) then
+                hrClose()
+                break
+            end
+        end
+    end)
+end
+
 ---------------------------------------------------------------- spots
 -- Every place the player can use: the cage, the slot machines and the tables.
 local spots = {}
 spots[#spots + 1] = { coords = Config.Cage.coords, label = 'target_cage', icon = 'fa-solid fa-coins', run = openCage, name = 'cage' }
 if Config.Wheel and Config.Wheel.enabled then
     spots[#spots + 1] = { coords = Config.Wheel.stand + vector3(0.0, 0.0, 0.8), label = 'target_wheel', icon = 'fa-solid fa-circle-notch', run = useWheel, name = 'wheel' }
+end
+if Config.Horse and Config.Horse.enabled then
+    for i, c in ipairs(Config.Horse.consoles) do
+        spots[#spots + 1] = { coords = c + vector3(0.0, 0.0, 0.8), label = 'target_horse', icon = 'fa-solid fa-horse', run = useHorses, name = 'horse' .. i }
+    end
 end
 for i, c in ipairs(Config.Slots) do
     spots[#spots + 1] = { coords = c, label = 'target_slots', icon = 'fa-solid fa-dice', run = function() openSlots(i) end, name = 'slot' .. i }
@@ -1830,5 +2132,6 @@ AddEventHandler('onResourceStop', function(res)
     if wheelObj and wheelOwned and DoesEntityExist(wheelObj) then DeleteEntity(wheelObj) end
     podiumClear()
     wallRelease()
+    if hrOpen then hrClose() else hrWallStop() end
     if wheelBusy then ClearPedTasks(PlayerPedId()) end
 end)

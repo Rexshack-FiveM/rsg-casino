@@ -150,3 +150,25 @@ Config.Walls = {
     winSeconds = 12,        -- how long the win video plays after a big Lucky Wheel prize
     volume = -100.0,        -- the game keeps the screen silent
 }
+
+-- Inside Track, the game's horse racing (single event, played alone): the game's own console and wall screens, driven from am_mp_casino.
+-- The 99 horses, their odds and silks are in shared/horses.lua. The server draws the horses and the finishing order and pays the bets.
+Config.Horse = {
+    enabled = true,
+    -- the 16 betting terminals of the game (am_mp_casino): stand at one and use the target. Check them in game.
+    consoles = {
+        vector3(1091.418, 257.544, -52.2409), vector3(1092.0721, 258.1984, -52.2409), vector3(1094.4731, 260.5995, -52.2409), vector3(1095.127, 261.254, -52.2409),
+        vector3(1095.852, 261.978, -52.2409), vector3(1096.5057, 262.6327, -52.2409), vector3(1098.9023, 265.0287, -52.2409), vector3(1099.556, 265.683, -52.2409),
+        vector3(1092.974, 255.211, -52.2409), vector3(1093.6277, 255.865, -52.2409), vector3(1096.4174, 258.6552, -52.2409), vector3(1097.072, 259.309, -52.2409),
+        vector3(1097.797, 260.034, -52.2409), vector3(1098.4507, 260.6878, -52.2409), vector3(1101.2358, 263.473, -52.2409), vector3(1101.89, 264.127, -52.2409),
+    },
+    radius = 1.4,           -- how close to a terminal the player must be
+    wall = vector3(1096.273, 260.18, -52.24), -- where the game plays the race start sound; the wall screen is drawn within wallRange of it
+    wallRange = 45.0,
+    min = 100,              -- chips, as in the game (steps of 100 up to 1000, then 500)
+    max = 10000,
+    edge = 0.10,            -- the house edge: a bet wins with probability (1 - edge) / (odds + 1), so the payout shown is what is paid
+    race = 30000,           -- the longest horse takes this long, in ms (the game: 30 seconds for the single event)
+    longshotOdds = 16,      -- horses with odds up to favouriteOdds are favourites, from longshotOdds up long shots; the rest are mid-field
+    favouriteOdds = 5,
+}
