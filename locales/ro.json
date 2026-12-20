@@ -140,5 +140,8 @@
   "slot_native_last": "Ultimul câștig",
   "slot_native_k_bet": "Pariu",
   "slot_native_k_spin": "Rotește",
-  "slot_native_k_leave": "Ieși"
+  "slot_native_k_leave": "Ieși",
+  "target_teleport_in": "Intră în cazinou",
+  "target_teleport_out": "Ieși din cazinou",
+  "err_teleport_vehicle": "Mai întâi coboară din vehicul"
 }

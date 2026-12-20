@@ -186,3 +186,25 @@ CreateThread(function()
         inv:AddItemDefinition(Config.ChipItem, { label = 'Casino chip', weight = 1, stack = 100000, description = 'A chip for the Diamond Casino. Cash it out at the cage.' })
     end
 end)
+
+---------------------------------------------------------------- teleport (street <-> casino)
+-- The client only says which door it uses ('in' from the street, 'out' from the casino); the destination comes from the config.
+Callback.register('teleport', function(src, dir)
+    local tp = Config.Teleport
+    if not tp or not tp.enabled or (dir ~= 'in' and dir ~= 'out') then return fail('err_invalid') end
+    local cid, err = Casino.ctx(src)
+    if not cid then return fail(err) end
+    if not Casino.ready(src, tp.cooldown) then return fail('err_busy') end
+    local from = dir == 'in' and tp.outside or tp.inside
+    local to = dir == 'in' and tp.inside or tp.outside
+    if not Casino.near(src, vector3(from.x, from.y, from.z), tp.maxDistance) then
+        if GetResourceState('rsg-anticheat') == 'started' then
+            exports['rsg-anticheat']:Flag(src, 'casino_teleport', 'used the ' .. dir .. ' door from too far away', 1)
+        end
+        return fail('err_far')
+    end
+    local ped = GetPlayerPed(src)
+    if ped and ped ~= 0 and GetVehiclePedIsIn(ped, false) ~= 0 then return fail('err_teleport_vehicle') end
+    if GetResourceState('rsg-anticheat') == 'started' then exports['rsg-anticheat']:Grace(src, 10) end
+    return { ok = true, x = to.x, y = to.y, z = to.z, h = to.w }
+end)

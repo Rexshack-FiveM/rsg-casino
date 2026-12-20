@@ -140,5 +140,8 @@
   "slot_native_last": "前回の獲得",
   "slot_native_k_bet": "ベット",
   "slot_native_k_spin": "回す",
-  "slot_native_k_leave": "離れる"
+  "slot_native_k_leave": "離れる",
+  "target_teleport_in": "カジノに入る",
+  "target_teleport_out": "カジノから出る",
+  "err_teleport_vehicle": "先に車両から降りてください"
 }

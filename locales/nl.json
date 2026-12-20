@@ -140,5 +140,8 @@
   "slot_native_last": "Laatste winst",
   "slot_native_k_bet": "Inzet",
   "slot_native_k_spin": "Draaien",
-  "slot_native_k_leave": "Weggaan"
+  "slot_native_k_leave": "Weggaan",
+  "target_teleport_in": "Het casino betreden",
+  "target_teleport_out": "Het casino verlaten",
+  "err_teleport_vehicle": "Stap eerst uit je voertuig"
 }

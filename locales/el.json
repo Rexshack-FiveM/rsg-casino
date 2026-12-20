@@ -140,5 +140,8 @@
   "slot_native_last": "Τελευταίο κέρδος",
   "slot_native_k_bet": "Ποντάρισμα",
   "slot_native_k_spin": "Περιστροφή",
-  "slot_native_k_leave": "Έξοδος"
+  "slot_native_k_leave": "Έξοδος",
+  "target_teleport_in": "Είσοδος στο καζίνο",
+  "target_teleport_out": "Έξοδος από το καζίνο",
+  "err_teleport_vehicle": "Βγες πρώτα από το όχημά σου"
 }

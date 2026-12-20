@@ -140,5 +140,8 @@
   "slot_native_last": "Last win",
   "slot_native_k_bet": "Bet",
   "slot_native_k_spin": "Spin",
-  "slot_native_k_leave": "Leave"
+  "slot_native_k_leave": "Leave",
+  "target_teleport_in": "Enter the casino",
+  "target_teleport_out": "Leave the casino",
+  "err_teleport_vehicle": "Get out of your vehicle first"
 }

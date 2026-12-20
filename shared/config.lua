@@ -25,6 +25,17 @@ Config.Blip = { sprite = 679, colour = 5, scale = 0.9, label = 'Diamond Casino' 
 -- The cage is where chips are bought and cashed out. The coordinates are inside the Diamond Casino main floor.
 Config.Cage = { coords = vector3(1116.09, 219.90, -49.44) }
 
+-- Teleport between the street and the casino floor. Players use the target (or marker + E) at either door; the server checks
+-- that they are within MaxDistance of the door they use, then sends them to the other one. Vectors are x, y, z, heading.
+Config.Teleport = {
+    enabled = true,
+    outside = vector4(935.88, 46.96, 81.10, 129.96), -- the street in front of the casino
+    inside = vector4(1089.94, 206.29, -49.00, 338.17), -- the casino entrance hall
+    maxDistance = 4.0, -- metres from the door the server accepts
+    cooldown = 3000,   -- ms between two uses per player
+    fade = 500,        -- screen fade time in ms
+}
+
 -- Slot machines: stand at one and use it. These coordinates are best guesses around the cage; check them in game.
 Config.Slots = {
     vector3(1100.5, 230.6, -49.8), vector3(1102.6, 232.9, -49.8), vector3(1105.0, 235.0, -49.8),

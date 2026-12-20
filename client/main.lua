@@ -2153,6 +2153,38 @@ end
 -- Every place the player can use: the cage, the slot machines and the tables.
 local spots = {}
 spots[#spots + 1] = { coords = Config.Cage.coords, label = 'target_cage', icon = 'fa-solid fa-coins', run = openCage, name = 'cage' }
+if Config.Teleport and Config.Teleport.enabled then
+    local busyTp = false
+    local function useDoor(dir)
+        if busyTp or isOpen then return end
+        busyTp = true
+        local res = Callback.await('teleport', dir)
+        if not res or not res.ok then
+            if res and res.err then notify(L(res.err)) end
+            busyTp = false
+            return
+        end
+        local ped = PlayerPedId()
+        local fade = Config.Teleport.fade or 500
+        DoScreenFadeOut(fade)
+        while not IsScreenFadedOut() do Wait(0) end
+        FreezeEntityPosition(ped, true)
+        RequestCollisionAtCoord(res.x, res.y, res.z)
+        SetEntityCoordsNoOffset(ped, res.x, res.y, res.z, false, false, false)
+        SetEntityHeading(ped, res.h)
+        local t = GetGameTimer()
+        while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() - t < 5000 do
+            RequestCollisionAtCoord(res.x, res.y, res.z)
+            Wait(0)
+        end
+        FreezeEntityPosition(ped, false)
+        DoScreenFadeIn(fade)
+        busyTp = false
+    end
+    local o, i = Config.Teleport.outside, Config.Teleport.inside
+    spots[#spots + 1] = { coords = vector3(o.x, o.y, o.z), label = 'target_teleport_in', icon = 'fa-solid fa-door-open', run = function() useDoor('in') end, name = 'tp_in' }
+    spots[#spots + 1] = { coords = vector3(i.x, i.y, i.z), label = 'target_teleport_out', icon = 'fa-solid fa-door-closed', run = function() useDoor('out') end, name = 'tp_out' }
+end
 if Config.Wheel and Config.Wheel.enabled then
     spots[#spots + 1] = { coords = Config.Wheel.stand + vector3(0.0, 0.0, 0.8), label = 'target_wheel', icon = 'fa-solid fa-circle-notch', run = useWheel, name = 'wheel' }
 end

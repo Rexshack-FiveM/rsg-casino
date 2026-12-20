@@ -140,5 +140,8 @@
   "slot_native_last": "Dernier gain",
   "slot_native_k_bet": "Mise",
   "slot_native_k_spin": "Lancer",
-  "slot_native_k_leave": "Quitter"
+  "slot_native_k_leave": "Quitter",
+  "target_teleport_in": "Entrer dans le casino",
+  "target_teleport_out": "Quitter le casino",
+  "err_teleport_vehicle": "Sors d'abord de ton véhicule"
 }

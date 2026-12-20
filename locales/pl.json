@@ -140,5 +140,8 @@
   "slot_native_last": "Ostatnia wygrana",
   "slot_native_k_bet": "Stawka",
   "slot_native_k_spin": "Kręć",
-  "slot_native_k_leave": "Wyjdź"
+  "slot_native_k_leave": "Wyjdź",
+  "target_teleport_in": "Wejdź do kasyna",
+  "target_teleport_out": "Wyjdź z kasyna",
+  "err_teleport_vehicle": "Najpierw wysiądź z pojazdu"
 }
