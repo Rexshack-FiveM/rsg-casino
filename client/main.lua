@@ -1517,12 +1517,14 @@ local function podiumBuild()
     local off = P.zOffset
     if not off then
         local mn = GetModelDimensions(vm)
-        off = -mn.z + 0.05 -- the wheels on the podium
+        local _, pmax = GetModelDimensions(GetEntityModel(podiumProp))
+        -- podium top (its origin is at the base, not the top) plus the car's wheel clearance
+        off = (pmax and pmax.z or 0.0) - mn.z + (P.zExtra or 0.0)
     end
     AttachEntityToEntity(veh, podiumProp, -1, 0.0, 0.0, off, 0.0, 0.0, 0.0, false, false, false, false, 2, true)
     SetModelAsNoLongerNeeded(vm)
     podiumCar = veh
-    dbg('podium car', P.model, 'height', off)
+    dbg('podium car', P.model, 'height', off, 'podium top', podiumProp and select(2, GetModelDimensions(GetEntityModel(podiumProp))).z)
 end
 
 CreateThread(function()

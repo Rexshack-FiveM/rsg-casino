@@ -136,7 +136,8 @@ Config.Podium = {
     heading = 243.5725,
     model = 'comet2', -- the car on show and the prize: it must be in the rsg-dealership catalogue (Config.Vehicles there) to be handed over
     label = 'Pfister Comet', -- its name in the winner's banner
-    zOffset = nil, -- height of the car above the podium; nil works it out from the model's size
+    zOffset = nil,        -- fixed height of the car above the podium origin; nil = worked out from the models
+    zExtra = 0.0,         -- nudge up (+) or down (-) in metres if the car sits too low or high
     colour = { 12, 12 }, -- primary and secondary colour index (12 = black, 111 = white, 27 = red)
     spin = 4.0, -- degrees per second, as in the game
 }
