@@ -125,7 +125,7 @@ local function view(t, viewer)
                 end
             elseif c.game == 'roulette' then
                 row.bet = s.total or 0
-                if src == viewer then row.bets = s.bets end
+                row.bets = s.bets -- the chips lie on the layout for everyone to see
             end
             v.seats[#v.seats + 1] = row
         end

@@ -97,5 +97,10 @@
   "key_leave": "Levantar",
   "ph_deal": "Distribuindo as cartas",
   "key_bj_amount": "Valor da aposta",
-  "key_bj_bet": "Apostar"
+  "key_bj_bet": "Apostar",
+  "key_rl_move": "Setas: mover pela mesa",
+  "key_rl_bet": "Apostar %s no alvo",
+  "key_rl_amount": "E / X: valor da ficha",
+  "rl_column": "Coluna %s",
+  "rl_target": "Em"
 }

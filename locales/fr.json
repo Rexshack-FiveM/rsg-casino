@@ -97,5 +97,10 @@
   "key_leave": "Se lever",
   "ph_deal": "Distribution des cartes",
   "key_bj_amount": "Montant de la mise",
-  "key_bj_bet": "Miser"
+  "key_bj_bet": "Miser",
+  "key_rl_move": "Flèches : se déplacer sur le tapis",
+  "key_rl_bet": "Miser %s sur la cible",
+  "key_rl_amount": "E / X : valeur du jeton",
+  "rl_column": "Colonne %s",
+  "rl_target": "Sur"
 }

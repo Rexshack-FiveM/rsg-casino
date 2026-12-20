@@ -56,3 +56,13 @@ Blackjack works like three card poker: no window. You sit on the table's chair (
 
 ## Roulette tables (1.8.1)
 The six roulette tables of the game's casino are spawned by the script (the game does that itself). Roulette still uses the window; seating, the dealer and the wheel come next. Not tested in game.
+
+## Roulette at the table (1.9.0)
+
+Roulette now works like three card poker and blackjack: there is no window. You sit on one of the four chairs of the game's own roulette table (the chair bones `Chair_Base_01..04`), the dealer plays the game's clips, the wheel and ball spin on the table prop, and every bet is a real chip prop on the layout, for all players to see.
+
+- **Keys:** arrows move a see-through chip over the layout (zero, the 36 numbers, the three column bets, the dozens and the outside bets), `E` / `X` change the chip value, `Enter` places it, `Q` clears your bets, `Backspace` stands up. The slim bar names the target in words (for example "17 Red"), so it never relies on colour.
+- **Spin:** the dealer calls no more bets and spins; the wheel and ball play `intro`, `loop` and then `exit_<N>` for the winning number, so the ball lands in the right pocket. The server's spin phase (`Config.Timing.Spin`, now 22 s) holds the whole animation. After the result the dealer clears the lost chips.
+- **Seats:** four per table (the game has four chairs). Bets are public: every seat's chips are sent to all players.
+- **Notes:** the wheel is the game's American wheel (0 and 00) while this game is single zero, so the 00 pocket is never hit. The row order of the number layout, the position of the zero, the dealer scene alignment and the female dealer's clip names come from the decompiled script and must be checked in game. With `Config.Debug = true` the spin prints the clip lengths so `Config.Timing.Spin` can be tuned.
+- **Testing:** syntax, locale parity, the server simulation (chips conserved) and a stubbed client run pass. Nothing has been tested in game.

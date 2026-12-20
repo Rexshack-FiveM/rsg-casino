@@ -97,5 +97,10 @@
   "key_leave": "Aufstehen",
   "ph_deal": "Karten werden ausgeteilt",
   "key_bj_amount": "Einsatzhöhe",
-  "key_bj_bet": "Einsatz platzieren"
+  "key_bj_bet": "Einsatz platzieren",
+  "key_rl_move": "Pfeile: auf dem Tisch bewegen",
+  "key_rl_bet": "%s auf das Ziel setzen",
+  "key_rl_amount": "E / X: Chipwert",
+  "rl_column": "Kolonne %s",
+  "rl_target": "Auf"
 }

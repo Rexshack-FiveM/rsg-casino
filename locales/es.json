@@ -97,5 +97,10 @@
   "key_leave": "Levantarse",
   "ph_deal": "Repartiendo las cartas",
   "key_bj_amount": "Cantidad de la apuesta",
-  "key_bj_bet": "Apostar"
+  "key_bj_bet": "Apostar",
+  "key_rl_move": "Flechas: moverse por el tapete",
+  "key_rl_bet": "Apostar %s en el objetivo",
+  "key_rl_amount": "E / X: valor de la ficha",
+  "rl_column": "Columna %s",
+  "rl_target": "En"
 }

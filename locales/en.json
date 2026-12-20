@@ -97,5 +97,10 @@
   "key_leave": "Stand up",
   "ph_deal": "Dealing the cards",
   "key_bj_amount": "Bet amount",
-  "key_bj_bet": "Place bet"
+  "key_bj_bet": "Place bet",
+  "key_rl_move": "Arrows: move over the layout",
+  "key_rl_bet": "Place %s on the target",
+  "key_rl_amount": "E / X: chip value",
+  "rl_column": "Column %s",
+  "rl_target": "On"
 }

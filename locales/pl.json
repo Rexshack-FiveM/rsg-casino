@@ -97,5 +97,10 @@
   "key_leave": "Wstań",
   "ph_deal": "Rozdawanie kart",
   "key_bj_amount": "Kwota zakładu",
-  "key_bj_bet": "Postaw zakład"
+  "key_bj_bet": "Postaw zakład",
+  "key_rl_move": "Strzałki: ruch po stole",
+  "key_rl_bet": "Postaw %s na celu",
+  "key_rl_amount": "E / X: wartość żetonu",
+  "rl_column": "Kolumna %s",
+  "rl_target": "Na"
 }

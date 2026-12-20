@@ -2,6 +2,7 @@ local labels = LocaleTable()
 local mode, isOpen = nil, false -- mode is 'cage', 'slots' or 'table'
 local slotIndex, tableId = nil, nil
 local blip
+local tableProps = {} -- the spawned table props, see the table props section
 local dealerReact, bjSync -- defined with the dealers below, called from the table event
 local slim -- the seated three card poker or blackjack session (nil when not seated), see the seated play section
 local slimOpen, slimUpdate, slimClose
@@ -87,7 +88,7 @@ local function openTable(id)
     local res = Callback.await('join', id)
     if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
     mode, tableId = 'table', id
-    if res.table.game == 'threecard' or res.table.game == 'blackjack' then slimOpen(res.table) -- poker and blackjack: sit down, no window
+    if res.table.game ~= 'slots' then slimOpen(res.table) -- poker and blackjack: sit down, no window
     else show({ mode = 'table', table = res.table }) end
 end
 
@@ -133,6 +134,9 @@ end)
 local DICT_SHARED = 'anim_casino_b@amb@casino@games@shared@dealer@'
 local DICT_BJ = 'anim_casino_b@amb@casino@games@blackjack@dealer'
 local DICT_TC = 'anim_casino_b@amb@casino@games@threecardpoker@dealer'
+local DICT_RLD = 'anim_casino_b@amb@casino@games@roulette@dealer'
+local DICT_RLDF = 'anim_casino_b@amb@casino@games@roulette@dealer_female'
+local DICT_RLT = 'anim_casino_b@amb@casino@games@roulette@table' -- the wheel and the ball
 local dealers = {} -- [table id] = { ped, prefix = '' or 'female_', scene, token }
 local tableCfg = {}
 for _, t in ipairs(Config.Tables) do tableCfg[t.id] = t end
@@ -260,8 +264,11 @@ end
 -- Returns the clip length in seconds (0 when the clip is missing).
 local function playScene(d, clip, loop, cards)
     if not d or not DoesEntityExist(d.ped) or not d.cfg.scene then return 0.0 end
-    local name = d.prefix .. clip
-    for _, dict in ipairs(d.cfg.game == 'blackjack' and { DICT_BJ, DICT_SHARED } or { DICT_TC, DICT_SHARED }) do
+    local dicts = d.cfg.game == 'blackjack' and { DICT_BJ, DICT_SHARED } or d.cfg.game == 'roulette' and { d.prefix ~= '' and DICT_RLDF or DICT_RLD, DICT_SHARED } or { DICT_TC, DICT_SHARED }
+    -- roulette clips of the female dealer are in their own dictionary and may or may not carry the prefix
+    local names = d.cfg.game == 'roulette' and { clip, d.prefix .. clip } or { d.prefix .. clip }
+    for _, dict in ipairs(dicts) do
+      for _, name in ipairs(names) do
         if loadDict(dict) and GetAnimDuration(dict, name) > 0.0 then
             local sc = d.cfg.scene
             if d.scene then
@@ -286,6 +293,7 @@ local function playScene(d, clip, loop, cards)
             end
             return GetAnimDuration(dict, name)
         end
+      end
     end
     return 0.0
 end
@@ -472,6 +480,119 @@ function bjSync(v)
     bjPump(d)
 end
 
+
+---------------------------------------------------------------- roulette (the game's own wheel, ball and layout)
+-- The winning number decides the clip: the game's wheel has the American pocket order, exit_<N>_wheel and exit_<N>_ball land the ball in the
+-- pocket N (taken from the decompiled script). Our wheel has no 00, so that pocket is never hit.
+local RL_EXIT = { [0] = 20, [28] = 21, [9] = 22, [26] = 23, [30] = 24, [11] = 25, [7] = 26, [20] = 27, [32] = 28, [17] = 29, [5] = 30, [22] = 31, [34] = 32,
+    [15] = 33, [3] = 34, [24] = 35, [36] = 36, [13] = 37, [1] = 38, [27] = 2, [10] = 3, [25] = 4, [29] = 5, [12] = 6, [8] = 7, [19] = 8, [31] = 9,
+    [18] = 10, [6] = 11, [21] = 12, [33] = 13, [16] = 14, [4] = 15, [23] = 16, [35] = 17, [14] = 18, [2] = 19 }
+local RL_REDS = { [1] = true, [3] = true, [5] = true, [7] = true, [9] = true, [12] = true, [14] = true, [16] = true, [18] = true, [19] = true,
+    [21] = true, [23] = true, [25] = true, [27] = true, [30] = true, [32] = true, [34] = true, [36] = true }
+local RL_ROWS = { -- the cursor grid, far row first: three number rows, the dozens, the outside bets
+    { 'n:0' }, { 'n:0' }, { 'n:0' }, { 'd1', 'd2', 'd3' }, { 'low', 'even', 'red', 'black', 'odd', 'high' },
+}
+for col = 1, 12 do
+    RL_ROWS[1][#RL_ROWS[1] + 1] = 'n:' .. (col * 3)
+    RL_ROWS[2][#RL_ROWS[2] + 1] = 'n:' .. (col * 3 - 1)
+    RL_ROWS[3][#RL_ROWS[3] + 1] = 'n:' .. (col * 3 - 2)
+end
+RL_ROWS[1][#RL_ROWS[1] + 1], RL_ROWS[2][#RL_ROWS[2] + 1], RL_ROWS[3][#RL_ROWS[3] + 1] = 'c3', 'c2', 'c1'
+local RL_ROW_Y = { 0.314, 0.231, 0.148 } -- the three number rows (far to near), local y
+
+-- Where the chips of a bet lie: table-local x (along the columns) and y, from the game's layout maths (cells of 0.0813 x 0.083, base
+-- offset -0.097, -0.42, height 0.947). The order of the three number rows is the one thing taken on faith: check it in game.
+local function rlSpot(key)
+    local x, y
+    local n = key:match('^n:(%d+)$')
+    if n then
+        n = tonumber(n)
+        if n == 0 then x, y = -0.045, 0.231
+        else x, y = (math.ceil(n / 3) - 1) * 0.081287 + 0.0406, RL_ROW_Y[3 - (n - 1) % 3] end
+    elseif key:match('^c%d$') then x, y = 1.0157, RL_ROW_Y[4 - tonumber(key:sub(2))]
+    elseif key:match('^d%d$') then x, y = (tonumber(key:sub(2)) - 1) * 0.325 + 0.1626, 0.111
+    else x, y = (({ low = 0, even = 1, red = 2, black = 3, odd = 4, high = 5 })[key] or 0) * 0.1626 + 0.0813, 0.037 end
+    return x - 0.097, y - 0.42
+end
+
+local function rlWins(key, r)
+    local n = key:match('^n:(%d+)$')
+    if n then return tonumber(n) == r end
+    if r == 0 then return false end
+    if key == 'red' then return RL_REDS[r] == true end
+    if key == 'black' then return not RL_REDS[r] end
+    if key == 'odd' then return r % 2 == 1 end
+    if key == 'even' then return r % 2 == 0 end
+    if key == 'low' then return r <= 18 end
+    if key == 'high' then return r >= 19 end
+    local dz = key:match('^d(%d)$')
+    if dz then return math.ceil(r / 12) == tonumber(dz) end
+    local cl = key:match('^c(%d)$')
+    if cl then return (r - 1) % 3 == tonumber(cl) - 1 end
+    return false
+end
+
+local function rlTableEntity(cfg)
+    local o = tableProps[cfg.id]
+    if o and o ~= -1 and DoesEntityExist(o) then return o end
+    local c = cfg.scene.coords
+    local e = GetClosestObjectOfType(c.x, c.y, c.z, 1.0, GetHashKey(cfg.prop and cfg.prop.model or 'vw_prop_casino_roulette_01'), false, false, false)
+    if e and e ~= 0 and DoesEntityExist(e) then return e end
+end
+
+local function rlBall(d, tbl)
+    if d.ball and DoesEntityExist(d.ball) then DeleteEntity(d.ball) end
+    d.ball = nil
+    local bone = GetEntityBoneIndexByName(tbl, 'Roulette_Wheel')
+    if not bone or bone == -1 then dbg('roulette: the table prop has no Roulette_Wheel bone') return nil end
+    local pos, rot = GetWorldPositionOfEntityBone(tbl, bone), GetEntityBoneRotation(tbl, bone)
+    local obj = spawnCard({ 'vw_prop_roulette_ball' }, pos.x, pos.y, pos.z, rot)
+    if not obj then dbg('roulette: ball model not found') return nil end
+    SetEntityCoordsNoOffset(obj, pos.x, pos.y, pos.z, false, false, false)
+    SetEntityRotation(obj, rot.x, rot.y, rot.z, 2, true)
+    d.ball = obj
+    return obj
+end
+
+-- Spin: the dealer says no more bets and spins, the wheel and the ball run intro and loop, and exit_<N> lets the ball drop into the
+-- pocket of the winning number so that it ends when the server's spin phase ends (the loop takes the time that is left).
+local function rlSpin(d, v)
+    local tbl = rlTableEntity(d.cfg)
+    if not tbl or not loadDict(DICT_RLT) then dbg('roulette: table prop or the table clips are missing') return end
+    d.rlToken = (d.rlToken or 0) + 1
+    local token = d.rlToken
+    local n = RL_EXIT[v.result or 0] or 20
+    local remaining = tonumber(v.remaining) or 10
+    CreateThread(function()
+        local ok, err = pcall(function()
+            local ball = rlBall(d, tbl)
+            local function play(ent, clip, loop, stay)
+                if ent and DoesEntityExist(ent) and GetAnimDuration(DICT_RLT, clip) > 0.0 then
+                    PlayEntityAnim(ent, clip, DICT_RLT, 1000.0, loop, stay, false, 0.0, 136704)
+                    return true
+                end
+                dbg('roulette clip missing:', clip)
+            end
+            runSeq(d, { 'no_more_bets', 'spin_wheel' })
+            local intro = GetAnimDuration(DICT_RLT, 'intro_ball')
+            local exitLen = GetAnimDuration(DICT_RLT, 'exit_' .. n .. '_ball')
+            play(tbl, 'intro_wheel', false, true)
+            play(ball, 'intro_ball', false, true)
+            Wait(math.floor(math.max(intro, 0.5) * 1000))
+            if d.rlToken ~= token then return end
+            play(tbl, 'loop_wheel', true, false)
+            play(ball, 'loop_ball', true, false)
+            local loop = remaining - intro - exitLen - 0.3
+            dbg(('roulette: %s, intro %.1f s, exit %.1f s, loop %.1f s of %.1f s'):format(tostring(v.result), intro, exitLen, loop, remaining))
+            if loop > 0 then Wait(math.floor(loop * 1000)) end
+            if d.rlToken ~= token then return end
+            play(tbl, 'exit_' .. n .. '_wheel', false, true)
+            play(ball, 'exit_' .. n .. '_ball', false, true)
+        end)
+        if not ok then print(('[rsg-casino] roulette spin: %s'):format(tostring(err))) end
+    end)
+end
+
 local function spawnDealer(t)
     local female = math.random(10) > 3
     local model = GetHashKey(female and Config.Dealers.Model or Config.Dealers.ModelMale)
@@ -481,6 +602,7 @@ local function spawnDealer(t)
     while not HasModelLoaded(model) and n < 60 do Wait(50) n = n + 1 end
     if not HasModelLoaded(model) then return end
     local c, h = (t.scene or t.dealer).coords, (t.scene or t.dealer).heading
+    if t.game == 'roulette' then c = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h + 0.0, -0.68, 0.97, 0.0) end -- the game's dealer spot
     local ped = CreatePed(26, model, c.x, c.y, c.z, h + 0.0, false, false)
     SetModelAsNoLongerNeeded(model)
     if not ped or ped == 0 then return end
@@ -508,6 +630,7 @@ local function removeDealer(id)
         d.token = (d.token or 0) + 1
         clearCards(d)
         bjClear(d)
+        if d.ball and DoesEntityExist(d.ball) then DeleteEntity(d.ball) end
         if d.scene then DisposeSynchronizedScene(d.scene) end
         if DoesEntityExist(d.ped) then DeleteEntity(d.ped) end
     end
@@ -519,7 +642,7 @@ CreateThread(function()
     while true do
         local pos = GetEntityCoords(PlayerPedId())
         for _, t in ipairs(Config.Tables) do
-            local spot = t.game ~= 'roulette' and (t.scene or t.dealer) -- no roulette dealer yet
+            local spot = t.scene or t.dealer
             if spot then
                 local near = #(pos - spot.coords) <= Config.Dealers.SpawnDistance
                 local d = dealers[t.id]
@@ -567,6 +690,20 @@ function dealerReact(v)
             if not won and lost then say(d, 'MINIGAME_DEALER_WINS') end
             local me = myRow(v)
             if me and (me.result == 'win' or me.result == 'blackjack') then sound('DLC_VW_WIN_CHIPS') end
+        end
+    elseif v.game == 'roulette' then
+        if v.phase == 'bet' then
+            d.rlToken = (d.rlToken or 0) + 1 -- a spin that is still running stops
+            runSeq(d, {}) -- idle
+            say(d, 'MINIGAME_DEALER_PLACE_BET')
+        elseif v.phase == 'spin' then
+            rlSpin(d, v)
+            say(d, 'MINIGAME_DEALER_CLOSED_BETS')
+        elseif v.phase == 'result' then
+            -- the dealer clears the lost chips
+            runSeq(d, { 'clear_chips_intro', 'clear_chips_zone1', 'clear_chips_zone2', 'clear_chips_zone3', 'clear_chips_outro' })
+            local me = myRow(v)
+            if me and me.result == 'win' then sound('DLC_VW_WIN_CHIPS') end
         end
     elseif v.game == 'threecard' then
         local female = d.prefix ~= ''
@@ -647,7 +784,7 @@ local function setChip(id, cfg, chair, kind, amount, spot)
     if cur and cur.amount == amount then return end
     if cur and cur.obj and DoesEntityExist(cur.obj) then DeleteEntity(cur.obj) end
     set[key] = nil
-    if amount <= 0 or not CHIP_AT[chair] then return end
+    if amount <= 0 or (not spot and not CHIP_AT[chair]) then return end
     local entry = { amount = amount }
     set[key] = entry
     CreateThread(function()
@@ -656,8 +793,9 @@ local function setChip(id, cfg, chair, kind, amount, spot)
         local at = spot or CHIP_AT[chair][kind]
         local z = exact and 0.95 or 0.91 -- the game uses a height per amount (0.896 to 0.95)
         if kind == 3 and exact then z = z + 0.004 end
+        if spot and spot.z then z = spot.z end
         local pos = GetOffsetFromCoordAndHeadingInWorldCoords(o.x, o.y, o.z, heading, at[1], at[2], z)
-        local obj = spawnCard({ name }, pos.x, pos.y, pos.z, { x = 0.0, y = 0.0, z = heading + CHIP_YAW[chair][kind] })
+        local obj = spawnCard({ name }, pos.x, pos.y, pos.z, { x = 0.0, y = 0.0, z = spot and spot.yaw or (heading + CHIP_YAW[chair][kind]) })
         if not obj then dbg('chip model not found:', name) return end
         if set[key] ~= entry then DeleteEntity(obj) return end -- replaced while the model loaded
         FreezeEntityPosition(obj, true)
@@ -675,6 +813,31 @@ end
 function updateChips(v)
     local cfg = tableCfg[v.id]
     if not cfg or not cfg.scene then return end
+    if v.game == 'roulette' then
+        local want = {}
+        local h = cfg.scene.heading + 0.0
+        for _, row in ipairs(v.seats or {}) do
+            if row.slot and row.bets then
+                for key, amt in pairs(row.bets) do
+                    -- the dealer takes the chips of the bets that lost once the number is known
+                    local gone = v.phase == 'result' and v.result ~= nil and not rlWins(key, v.result)
+                    if amt > 0 and not gone then
+                        want[row.slot .. ':' .. key] = true
+                        local lx, ly = rlSpot(key)
+                        lx = lx + (row.slot - 2.5) * 0.012 -- players on the same spot lie next to each other
+                        setChip(v.id, cfg, row.slot, key, amt, { lx, ly, z = 0.947 + 0.003 * row.slot, yaw = h })
+                    end
+                end
+            end
+        end
+        for k in pairs(chips[v.id] or {}) do
+            if not want[k] then
+                local chair = tonumber(k:match('^(%d+):'))
+                if chair then setChip(v.id, cfg, chair, k:sub(#tostring(chair) + 2), 0) end
+            end
+        end
+        return
+    end
     if v.game ~= 'threecard' and v.game ~= 'blackjack' then return end
     local here = {}
     for _, row in ipairs(v.seats or {}) do
@@ -703,22 +866,25 @@ end
 local DICT_SEAT = 'anim_casino_b@amb@casino@games@shared@player@'
 local DICT_TCP = 'anim_casino_b@amb@casino@games@threecardpoker@player'
 local DICT_BJP = 'anim_casino_b@amb@casino@games@blackjack@player'
+local DICT_RLP = 'anim_casino_b@amb@casino@games@roulette@player'
 local TABLE_PROPS = {
     threecard = { 'vw_prop_casino_3cardpoker_01', 'vw_prop_casino_3cardpoker_01b' },
+    roulette = { 'vw_prop_casino_roulette_01', 'vw_prop_casino_roulette_01b' },
     blackjack = { 'vw_prop_casino_blckjack_01', 'vw_prop_casino_blckjack_01b', 'h4_prop_casino_blckjack_01a', 'h4_prop_casino_blckjack_01b',
         'h4_prop_casino_blckjack_01c', 'h4_prop_casino_blckjack_01d', 'h4_prop_casino_blckjack_01e' },
 }
 local CHAIR = { 'Chair_Base_04', 'Chair_Base_03', 'Chair_Base_02', 'Chair_Base_01' } -- chair number 1 to 4
-local KEY = { left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, double = 20, leave = 194 } -- arrows, Enter, Q, E, X, Z, Backspace
+local KEY = { up = 172, down = 173, left = 174, right = 175, bet = 191, clear = 44, play = 38, fold = 73, double = 20, leave = 194 } -- arrows, Enter, Q, E, X, Z, Backspace
 local KEEP = { 0, 1, 2, 249 } -- camera change, looking around, push to talk
 
 local function chairPose(cfg, slot)
     local o = cfg and cfg.scene and cfg.scene.coords
-    if not o or not CHAIR[slot] then return nil end
+    local chair = cfg and cfg.game == 'roulette' and 'Chair_Base_0' .. tostring(slot) or CHAIR[slot] -- roulette numbers its chairs the other way round
+    if not o or not chair or (cfg.game == 'roulette' and slot > 4) then return nil end
     for _, name in ipairs(TABLE_PROPS[cfg.game] or {}) do
         local obj = GetClosestObjectOfType(o.x, o.y, o.z, 1.0, GetHashKey(name), false, false, false)
         if obj and obj ~= 0 and DoesEntityExist(obj) then
-            local bone = GetEntityBoneIndexByName(obj, CHAIR[slot])
+            local bone = GetEntityBoneIndexByName(obj, chair)
             if bone and bone ~= -1 then return GetWorldPositionOfEntityBone(obj, bone), GetEntityBoneRotation(obj, bone) end
         end
     end
@@ -776,8 +942,47 @@ local function tableConfig(id)
     for _, c in ipairs(Config.Tables) do if c.id == id then return c end end
 end
 
+local function rlLabel(key)
+    local n = key:match('^n:(%d+)$')
+    if n then
+        n = tonumber(n)
+        return n == 0 and '0' or (tostring(n) .. ' ' .. (RL_REDS[n] and L('red') or L('black')))
+    end
+    local c, d = key:match('^c(%d)$'), key:match('^d(%d)$')
+    if c then return L('rl_column', c) end
+    if d then return ({ '1-12', '13-24', '25-36' })[tonumber(d)] end
+    if key == 'low' then return '1-18' elseif key == 'high' then return '19-36' end
+    return L(key)
+end
+
+local function rlCursor(s)
+    local row = RL_ROWS[s.cr]
+    local col = math.max(1, math.min(s.cc, #row))
+    s.key = row[col]
+    s.target = rlLabel(s.key)
+    -- the cursor is a see-through chip lying on that spot of the layout
+    local cfg = tableConfig(s.v.id)
+    local lx, ly = rlSpot(s.key)
+    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
+    local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947 + 0.004)
+    local x, y, z = o.x, o.y, o.z
+    if not s.ghost or not DoesEntityExist(s.ghost) then
+        local m = GetHashKey('vw_prop_chip_10_x1')
+        RequestModel(m)
+        local n = 0
+        while not HasModelLoaded(m) and n < 50 do Wait(10) n = n + 1 end
+        if HasModelLoaded(m) then
+            s.ghost = CreateObjectNoOffset(m, x, y, z, false, false, false)
+            SetEntityCollision(s.ghost, false, false)
+            SetEntityAlpha(s.ghost, 130, false)
+        end
+    end
+    if s.ghost and DoesEntityExist(s.ghost) then SetEntityCoordsNoOffset(s.ghost, x, y, z, false, false, false) SetEntityHeading(s.ghost, h) end
+end
+
 local function sendBar(s)
-    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx] })
+    if s.rl then rlCursor(s) end
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], target = s.rl and s.target or nil })
 end
 
 local function slimKeys(s)
@@ -801,6 +1006,22 @@ local function slimKeys(s)
             if IsControlJustPressed(0, KEY.leave) then
                 run(close)
                 s.quit = true
+            elseif s.rl and v.phase == 'bet' and (IsControlJustPressed(0, KEY.up) or IsControlJustPressed(0, KEY.down) or IsControlJustPressed(0, KEY.left) or IsControlJustPressed(0, KEY.right)) then
+                if IsControlJustPressed(0, KEY.up) then s.cr = math.max(1, s.cr - 1)
+                elseif IsControlJustPressed(0, KEY.down) then s.cr = math.min(#RL_ROWS, s.cr + 1) end
+                local row = RL_ROWS[s.cr]
+                s.cc = math.max(1, math.min(s.cc, #row))
+                if IsControlJustPressed(0, KEY.left) then s.cc = s.cc > 1 and s.cc - 1 or #row
+                elseif IsControlJustPressed(0, KEY.right) then s.cc = s.cc < #row and s.cc + 1 or 1 end
+                sendBar(s)
+            elseif s.rl and v.phase == 'bet' and (IsControlJustPressed(0, KEY.play) or IsControlJustPressed(0, KEY.fold)) then
+                s.idx = IsControlJustPressed(0, KEY.play) and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
+                sendBar(s)
+            elseif s.rl and v.phase == 'bet' and IsControlJustPressed(0, KEY.bet) then
+                run(function()
+                    local r = Callback.await('bet', s.key, s.amounts[s.idx])
+                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'place_bet' } }) else notify(L(r and r.err or 'err_generic')) end
+                end)
             elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.right) then
                 s.idx = s.idx % #s.amounts + 1
                 sendBar(s)
@@ -842,7 +1063,7 @@ end
 
 function slimOpen(v)
     local me = myRow(v)
-    local s = { v = v, idx = 1, amounts = {}, slot = me and me.slot or 1, bj = v.game == 'blackjack' }
+    local s = { v = v, idx = 1, amounts = {}, slot = me and me.slot or 1, bj = v.game == 'blackjack', rl = v.game == 'roulette', cr = 3, cc = 6 }
     for _, m in ipairs({ 1, 2, 5, 10, 20 }) do
         local n = v.min * m
         if n <= v.max and s.amounts[#s.amounts] ~= n then s.amounts[#s.amounts + 1] = n end
@@ -889,6 +1110,7 @@ function slimClose()
     local s = slim
     if not s then return end
     slim = nil
+    if s.ghost and DoesEntityExist(s.ghost) then DeleteEntity(s.ghost) end
     local ped = PlayerPedId()
     local old = s.scene
     s.scene = nil
@@ -908,7 +1130,6 @@ end
 ---------------------------------------------------------------- table props
 -- The game's script creates the roulette tables itself (only when there is none near the spot), with a tint and forced into the
 -- gaming floor room of the interior. The same here, locally, while the player is near.
-local tableProps = {}
 CreateThread(function()
     while true do
         local pos = GetEntityCoords(PlayerPedId())

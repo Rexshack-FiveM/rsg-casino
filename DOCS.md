@@ -126,3 +126,13 @@ Same idea as the seated poker, with the game's blackjack data from the decompile
 
 ## Roulette tables spawned (v1.8.1)
 The game's script creates its roulette tables itself (they are not part of the casino interior), so none were there. Now six tables `rl1`..`rl6` use the game's own positions and headings (-135, 45, 135, -45, -45, 135): tables 1 and 2 are `vw_prop_casino_roulette_01` (tint 0, room `rm_GamingFloor_03`), tables 3 to 6 `vw_prop_casino_roulette_01b` (tint 3, room `rm_GamingFloor_02`). The client creates each one locally with `CreateObjectNoOffset` while you are within `Config.Dealers.SpawnDistance`, unless one already stands there, forces it into the interior room and removes it when you leave or the resource stops. `Config.Tables` entries have `scene` and `prop`; the old two guessed tables were replaced (min/max for rl3 to rl6 are new values). There is no roulette dealer, seating or wheel animation yet. Not tested in game.
+
+## Roulette at the table (1.9.0)
+
+Roulette now works like three card poker and blackjack: there is no window. You sit on one of the four chairs of the game's own roulette table (the chair bones `Chair_Base_01..04`), the dealer plays the game's clips, the wheel and ball spin on the table prop, and every bet is a real chip prop on the layout, for all players to see.
+
+- **Keys:** arrows move a see-through chip over the layout (zero, the 36 numbers, the three column bets, the dozens and the outside bets), `E` / `X` change the chip value, `Enter` places it, `Q` clears your bets, `Backspace` stands up. The slim bar names the target in words (for example "17 Red"), so it never relies on colour.
+- **Spin:** the dealer calls no more bets and spins; the wheel and ball play `intro`, `loop` and then `exit_<N>` for the winning number, so the ball lands in the right pocket. The server's spin phase (`Config.Timing.Spin`, now 22 s) holds the whole animation. After the result the dealer clears the lost chips.
+- **Seats:** four per table (the game has four chairs). Bets are public: every seat's chips are sent to all players.
+- **Notes:** the wheel is the game's American wheel (0 and 00) while this game is single zero, so the 00 pocket is never hit. The row order of the number layout, the position of the zero, the dealer scene alignment and the female dealer's clip names come from the decompiled script and must be checked in game. With `Config.Debug = true` the spin prints the clip lengths so `Config.Timing.Spin` can be tuned.
+- **Testing:** syntax, locale parity, the server simulation (chips conserved) and a stubbed client run pass. Nothing has been tested in game.

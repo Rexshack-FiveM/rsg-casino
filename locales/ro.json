@@ -97,5 +97,10 @@
   "key_leave": "Ridică-te",
   "ph_deal": "Se împart cărțile",
   "key_bj_amount": "Suma pariului",
-  "key_bj_bet": "Plasează pariul"
+  "key_bj_bet": "Plasează pariul",
+  "key_rl_move": "Săgeți: mută pe masă",
+  "key_rl_bet": "Pariază %s pe țintă",
+  "key_rl_amount": "E / X: valoarea jetonului",
+  "rl_column": "Coloana %s",
+  "rl_target": "Pe"
 }

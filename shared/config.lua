@@ -59,17 +59,17 @@ Config.Tables = {
       scene = { coords = vector3(1144.4291, 247.3352, -52.041), heading = 135.31 } },
     -- Roulette: the game's own six roulette tables. The game's script creates the table props itself (they are not part of the interior),
     -- so the client does too: prop = { model, tint, room } is what it uses (tables 1 and 2 are the 01 model, 3 to 6 the 01b model).
-    { id = 'rl1', game = 'roulette', label = 'Roulette 1', coords = vector3(1144.8137, 268.2634, -52.8409), seats = 8, min = 5, max = 5000,
+    { id = 'rl1', game = 'roulette', label = 'Roulette 1', coords = vector3(1144.8137, 268.2634, -52.8409), seats = 4, min = 5, max = 5000,
       scene = { coords = vector3(1144.8137, 268.2634, -52.8409), heading = -135 }, prop = { model = 'vw_prop_casino_roulette_01', tint = 0, room = 'rm_GamingFloor_03' } },
-    { id = 'rl2', game = 'roulette', label = 'Roulette 2', coords = vector3(1150.3547, 262.7224, -52.8409), seats = 8, min = 25, max = 20000,
+    { id = 'rl2', game = 'roulette', label = 'Roulette 2', coords = vector3(1150.3547, 262.7224, -52.8409), seats = 4, min = 25, max = 20000,
       scene = { coords = vector3(1150.3547, 262.7224, -52.8409), heading = 45 }, prop = { model = 'vw_prop_casino_roulette_01', tint = 0, room = 'rm_GamingFloor_03' } },
-    { id = 'rl3', game = 'roulette', label = 'Roulette 3', coords = vector3(1133.9583, 262.1071, -52.0409), seats = 8, min = 10, max = 2500,
+    { id = 'rl3', game = 'roulette', label = 'Roulette 3', coords = vector3(1133.9583, 262.1071, -52.0409), seats = 4, min = 10, max = 2500,
       scene = { coords = vector3(1133.9583, 262.1071, -52.0409), heading = 135 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
-    { id = 'rl4', game = 'roulette', label = 'Roulette 4', coords = vector3(1129.5952, 267.2637, -52.0409), seats = 8, min = 50, max = 10000,
+    { id = 'rl4', game = 'roulette', label = 'Roulette 4', coords = vector3(1129.5952, 267.2637, -52.0409), seats = 4, min = 50, max = 10000,
       scene = { coords = vector3(1129.5952, 267.2637, -52.0409), heading = -45 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
-    { id = 'rl5', game = 'roulette', label = 'Roulette 5', coords = vector3(1144.6178, 252.2411, -52.0409), seats = 8, min = 100, max = 20000,
+    { id = 'rl5', game = 'roulette', label = 'Roulette 5', coords = vector3(1144.6178, 252.2411, -52.0409), seats = 4, min = 100, max = 20000,
       scene = { coords = vector3(1144.6178, 252.2411, -52.0409), heading = -45 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
-    { id = 'rl6', game = 'roulette', label = 'Roulette 6', coords = vector3(1148.9808, 247.0846, -52.0409), seats = 8, min = 250, max = 50000,
+    { id = 'rl6', game = 'roulette', label = 'Roulette 6', coords = vector3(1148.9808, 247.0846, -52.0409), seats = 4, min = 250, max = 50000,
       scene = { coords = vector3(1148.9808, 247.0846, -52.0409), heading = 135 }, prop = { model = 'vw_prop_casino_roulette_01b', tint = 3, room = 'rm_GamingFloor_02' } },
     -- Three card poker: the four tables of the game's own casino. coords/heading are the origin and rotation the game uses for its dealer
     -- scenes (read from the decompiled three_card_poker script), so the dealer's animations line up with the table. 4 seats each.
@@ -86,7 +86,7 @@ Config.Dealers = { Enabled = true, SpawnDistance = 50.0, Model = 'S_F_Y_Casino_0
     Sounds = true } -- the game's own chip and table sounds for the player's own result
 
 -- Seconds.
-Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 7, Pause = 6, Dealer = 2,
+Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 22, Pause = 8, Dealer = 2,
     -- Three card poker waits for the native dealer: dealing takes Base + Seat for every player, the show likewise. Set them from the
     -- "needs ... s" lines Config.Debug prints (the dealer's clips are longer than the old 2 second show).
     PokerDealBase = 8, PokerDealSeat = 4, PokerRevealBase = 4, PokerRevealSeat = 4,

@@ -97,5 +97,10 @@
   "key_leave": "Opstaan",
   "ph_deal": "De kaarten worden gedeeld",
   "key_bj_amount": "Inzetbedrag",
-  "key_bj_bet": "Inzet plaatsen"
+  "key_bj_bet": "Inzet plaatsen",
+  "key_rl_move": "Pijltjes: over het speelveld bewegen",
+  "key_rl_bet": "%s op het doel inzetten",
+  "key_rl_amount": "E / X: chipwaarde",
+  "rl_column": "Kolom %s",
+  "rl_target": "Op"
 }
