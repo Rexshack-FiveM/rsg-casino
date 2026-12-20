@@ -1476,7 +1476,7 @@ local function wallPlaylist()
     local W = Config.Walls
     if wallWinUntil > GetGameTimer() then return 'CASINO_WIN_PL' end
     if W.playlist ~= 'auto' then return W.playlist end
-    local m = tonumber(os.date('%m'))
+    local _, m = GetLocalTime() -- os is not available on the client
     if m == 10 then return 'CASINO_HLW_PL' end
     if m == 12 or m == 1 then return 'CASINO_SNWFLK_PL' end
     return 'CASINO_DIA_PL'
