@@ -2,6 +2,7 @@ local labels = LocaleTable()
 local mode, isOpen = nil, false -- mode is 'cage', 'slots' or 'table'
 local slotIndex, tableId = nil, nil
 local blip
+local dealerReact -- defined with the dealers below, called from the table event
 
 local function notify(msg) exports['rsg-core']:Notify(msg) end
 
@@ -116,11 +117,15 @@ RegisterNUICallback('act', function(d, cb)
 end)
 
 ---------------------------------------------------------------- dealers
--- A casino dealer behind each blackjack table, spawned locally when the player is near and removed when they leave.
--- The animations are the game's own (anim_casino_b@amb@casino@games@...); a missing one is skipped quietly.
+-- A casino dealer behind each table that has a dealer (blackjack) or a scene (three card poker), spawned locally when the player is near.
+-- The animations, sounds and speech are the game's own, taken from its decompiled casino scripts. Poker uses the game's synchronised scene
+-- (origin and heading of the table, like the game does). A missing clip or dictionary is skipped quietly.
 local DICT_SHARED = 'anim_casino_b@amb@casino@games@shared@dealer@'
 local DICT_BJ = 'anim_casino_b@amb@casino@games@blackjack@dealer'
-local dealers = {} -- [table id] = { ped = entity, prefix = '' or 'female_' }
+local DICT_TC = 'anim_casino_b@amb@casino@games@threecardpoker@dealer'
+local dealers = {} -- [table id] = { ped, prefix = '' or 'female_', scene, token }
+local tableCfg = {}
+for _, t in ipairs(Config.Tables) do tableCfg[t.id] = t end
 
 local function loadDict(dict)
     if not DoesAnimDictExist(dict) then return false end
@@ -135,6 +140,41 @@ local function playDealer(d, dict, name, flag)
     TaskPlayAnim(d.ped, dict, d.prefix .. name, 4.0, -4.0, -1, flag, 0.0, false, false, false)
 end
 
+-- Poker: plays a clip in a synchronised scene at the table. Returns the clip length in seconds (0 when the clip is missing).
+local function playScene(d, clip, loop)
+    if not d or not DoesEntityExist(d.ped) or not d.cfg.scene then return 0.0 end
+    local name = d.prefix .. clip
+    for _, dict in ipairs({ DICT_TC, DICT_SHARED }) do
+        if loadDict(dict) and GetAnimDuration(dict, name) > 0.0 then
+            local sc = d.cfg.scene
+            if d.scene then DisposeSynchronizedScene(d.scene) end
+            d.scene = CreateSynchronizedScene(sc.coords.x, sc.coords.y, sc.coords.z, 0.0, 0.0, sc.heading + 0.0, 2)
+            SetSynchronizedSceneLooped(d.scene, loop == true)
+            TaskSynchronizedScene(d.ped, d.scene, dict, name, 1000.0, -8.0, 4, 1, 1148846080, 0)
+            return GetAnimDuration(dict, name)
+        end
+    end
+    return 0.0
+end
+
+-- Plays the clips one after another, then goes back to the idle loop. A new sequence stops the one before it.
+local function runSeq(d, steps)
+    d.token = (d.token or 0) + 1
+    local token = d.token
+    CreateThread(function()
+        for _, clip in ipairs(steps) do
+            if d.token ~= token or not DoesEntityExist(d.ped) then return end
+            local len = playScene(d, clip, false)
+            if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
+        end
+        if d.token == token and DoesEntityExist(d.ped) then playScene(d, 'idle', true) end
+    end)
+end
+
+local function say(d, line)
+    if Config.Dealers.Speech and d and DoesEntityExist(d.ped) then PlayPedAmbientSpeechNative(d.ped, line, 'SPEECH_PARAMS_FORCE') end
+end
+
 local function spawnDealer(t)
     local female = math.random(10) > 3
     local model = GetHashKey(female and Config.Dealers.Model or Config.Dealers.ModelMale)
@@ -143,24 +183,29 @@ local function spawnDealer(t)
     local n = 0
     while not HasModelLoaded(model) and n < 60 do Wait(50) n = n + 1 end
     if not HasModelLoaded(model) then return end
-    local c = t.dealer.coords
-    local ped = CreatePed(26, model, c.x, c.y, c.z, t.dealer.heading, false, false)
+    local c, h = (t.scene or t.dealer).coords, (t.scene or t.dealer).heading
+    local ped = CreatePed(26, model, c.x, c.y, c.z, h + 0.0, false, false)
     SetModelAsNoLongerNeeded(model)
     if not ped or ped == 0 then return end
     SetEntityCoordsNoOffset(ped, c.x, c.y, c.z, false, false, false)
-    SetEntityHeading(ped, t.dealer.heading)
+    SetEntityHeading(ped, h + 0.0)
     SetEntityInvincible(ped, true)
-    FreezeEntityPosition(ped, true)
+    FreezeEntityPosition(ped, not t.scene) -- a scene moves the ped itself
     SetBlockingOfNonTemporaryEvents(ped, true)
     SetPedCanRagdoll(ped, false)
     SetPedDefaultComponentVariation(ped)
-    dealers[t.id] = { ped = ped, prefix = female and 'female_' or '' }
-    playDealer(dealers[t.id], DICT_SHARED, 'idle', 1)
+    local d = { ped = ped, prefix = female and 'female_' or '', cfg = t }
+    dealers[t.id] = d
+    if t.scene then playScene(d, 'idle', true) else playDealer(d, DICT_SHARED, 'idle', 1) end
 end
 
 local function removeDealer(id)
     local d = dealers[id]
-    if d and DoesEntityExist(d.ped) then DeleteEntity(d.ped) end
+    if d then
+        d.token = (d.token or 0) + 1
+        if d.scene then DisposeSynchronizedScene(d.scene) end
+        if DoesEntityExist(d.ped) then DeleteEntity(d.ped) end
+    end
     dealers[id] = nil
 end
 
@@ -169,12 +214,13 @@ CreateThread(function()
     while true do
         local pos = GetEntityCoords(PlayerPedId())
         for _, t in ipairs(Config.Tables) do
-            if t.dealer then
-                local near = #(pos - t.dealer.coords) <= Config.Dealers.SpawnDistance
+            local spot = t.scene or t.dealer
+            if spot then
+                local near = #(pos - spot.coords) <= Config.Dealers.SpawnDistance
                 local d = dealers[t.id]
                 if near and not d then spawnDealer(t)
                 elseif not near and d then removeDealer(t.id)
-                elseif d and DoesEntityExist(d.ped) and not IsEntityPlayingAnim(d.ped, DICT_SHARED, d.prefix .. 'idle', 3) and not d.busy then
+                elseif d and not t.scene and DoesEntityExist(d.ped) and not IsEntityPlayingAnim(d.ped, DICT_SHARED, d.prefix .. 'idle', 3) and not d.busy then
                     playDealer(d, DICT_SHARED, 'idle', 1) -- back to the idle after a one-off animation
                 end
             end
@@ -183,16 +229,57 @@ CreateThread(function()
     end
 end)
 
--- The dealer checks the hole card when the dealer's turn starts at the table the player sits at.
-local lastPhase
-local function dealerReact(v)
-    if v.game ~= 'blackjack' or v.phase == lastPhase then return end
-    lastPhase = v.phase
+-- Dealer reactions follow the table phase the server sends.
+local lastPhase = {}
+local function myRow(v)
+    for _, s in ipairs(v.seats or {}) do if s.src == v.you then return s end end
+end
+local function sound(name) if Config.Dealers.Sounds then PlaySoundFrontend(-1, name, 'dlc_vw_table_games_frontend_sounds', true) end end
+
+function dealerReact(v)
+    if lastPhase[v.id] == v.phase then return end
+    local previous = lastPhase[v.id]
+    lastPhase[v.id] = v.phase
     local d = dealers[v.id]
-    if d and v.phase == 'dealer' then
-        d.busy = true
-        playDealer(d, DICT_BJ, 'check_card', 0)
-        SetTimeout(3500, function() d.busy = false end)
+    if not d then return end
+    if v.game == 'blackjack' then
+        if v.phase == 'dealer' then
+            d.busy = true
+            playDealer(d, DICT_BJ, 'check_card', 0)
+            SetTimeout(3500, function() d.busy = false end)
+        end
+    elseif v.game == 'threecard' then
+        local female = d.prefix ~= ''
+        if v.phase == 'bet' then
+            runSeq(d, { 'deck_shuffle' })
+            say(d, 'MINIGAME_DEALER_PLACE_BET')
+        elseif v.phase == 'decide' and previous ~= 'decide' then
+            local steps = { 'deck_pick_up' }
+            for i = 1, math.min(#(v.seats or {}), 4) do steps[#steps + 1] = ('deck_deal_p%02d'):format(i) end
+            steps[#steps + 1] = 'deck_deal_self'
+            steps[#steps + 1] = 'deck_put_down'
+            runSeq(d, steps)
+            say(d, 'MINIGAME_DEALER_CLOSED_BETS')
+        elseif v.phase == 'show' then
+            local steps = { 'reveal_self' }
+            for i, s in ipairs(v.seats or {}) do
+                if i > 4 then break end
+                if s.decided then steps[#steps + 1] = ('%s_p%02d'):format(s.play and 'reveal_played' or 'reveal_folded', i) end
+            end
+            runSeq(d, steps)
+        elseif v.phase == 'result' then
+            local won, lost = false, false
+            for _, s in ipairs(v.seats or {}) do
+                if s.result == 'win' then won = true elseif s.result == 'lose' then lost = true end
+            end
+            -- reaction of the dealer: a bad one when players won, a good one when the house did
+            local kind = won and 'bad' or (lost and 'good' or 'impartial')
+            local n = math.random(3)
+            runSeq(d, { female and ('dealer_reaction_%s_var0%d'):format(kind, n) or ('reaction_%s_var_0%d'):format(kind, n) })
+            if not won and lost then say(d, 'MINIGAME_DEALER_WINS') end
+            local me = myRow(v)
+            if me and me.result == 'win' then sound('DLC_VW_WIN_CHIPS') end
+        end
     end
 end
 

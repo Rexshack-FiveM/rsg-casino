@@ -58,12 +58,19 @@ Config.Tables = {
       dealer = { coords = vector3(1143.859, 246.783, -51.035), heading = 313.0 } },
     { id = 'rl1', game = 'roulette',  label = 'Roulette 1',  coords = vector3(1144.2, 268.3, -52.84), seats = 8, min = 5,   max = 5000 },
     { id = 'rl2', game = 'roulette',  label = 'Roulette 2',  coords = vector3(1150.0, 262.3, -52.84), seats = 8, min = 25,  max = 20000 },
-    { id = 'tc1', game = 'threecard', label = 'Three Card Poker', coords = vector3(1132.4, 262.3, -52.04), seats = 5, min = 10, max = 2000 },
+    -- Three card poker: the four tables of the game's own casino. coords/heading are the origin and rotation the game uses for its dealer
+    -- scenes (read from the decompiled three_card_poker script), so the dealer's animations line up with the table. 4 seats each.
+    { id = 'tc1', game = 'threecard', label = 'Three Card Poker 1', coords = vector3(1133.74, 266.6947, -52.0409), seats = 4, min = 10, max = 2000, scene = { coords = vector3(1133.74, 266.6947, -52.0409), heading = -45.0 } },
+    { id = 'tc2', game = 'threecard', label = 'Three Card Poker 2', coords = vector3(1143.3379, 264.2453, -52.8409), seats = 4, min = 25, max = 5000, scene = { coords = vector3(1143.3379, 264.2453, -52.8409), heading = -135.0 } },
+    { id = 'tc3', game = 'threecard', label = 'Three Card Poker 3', coords = vector3(1146.329, 261.2543, -52.8409), seats = 4, min = 50, max = 10000, scene = { coords = vector3(1146.329, 261.2543, -52.8409), heading = 45.0 } },
+    { id = 'tc4', game = 'threecard', label = 'Three Card Poker 4', coords = vector3(1148.74, 251.6947, -52.0409), seats = 4, min = 100, max = 20000, scene = { coords = vector3(1148.74, 251.6947, -52.0409), heading = -45.0 } },
 }
 
 -- Dealer peds are created on the client of each player who comes near (they are not networked), so they cost the server nothing.
 -- They stand behind the table and play the casino dealer idle and card check animations. Set Enabled = false to turn them off.
-Config.Dealers = { Enabled = true, SpawnDistance = 50.0, Model = 'S_F_Y_Casino_01', ModelMale = 'S_M_Y_Casino_01' }
+Config.Dealers = { Enabled = true, SpawnDistance = 50.0, Model = 'S_F_Y_Casino_01', ModelMale = 'S_M_Y_Casino_01',
+    Speech = true, -- the dealer talks (the game's own MINIGAME_DEALER_* lines)
+    Sounds = true } -- the game's own chip and table sounds for the player's own result
 
 -- Seconds.
 Config.Timing = { Bet = 15, RouletteBet = 25, Turn = 15, Decision = 15, Spin = 7, Pause = 6, Dealer = 2 }

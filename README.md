@@ -41,3 +41,6 @@ The slot window is a machine cabinet with three scrolling reels (three rows, the
 
 ## Win sound
 A short win jingle plays in the slot window (longer for wins of 30x the bet or more) and can be muted in the window. It is synthesised in the browser, so there are no sound files. `Config.SlotSound` sets `Enabled` and `Volume`.
+
+## Three card poker with the game's own dealer
+The four three card poker tables use the real table positions and headings of the game's casino. The dealer ped plays the game's own clips (shuffle, deal to each seat, reveal, reactions) in a synchronised scene at the table, talks with the game's own `MINIGAME_DEALER_*` lines and the win plays the game's chip sound. The rules, bets and payouts are still decided by the server. Not tested in game.

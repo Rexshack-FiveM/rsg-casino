@@ -56,3 +56,8 @@ Pure NUI change: no server or maths change. The client sends the pay table (symb
 
 ## Win sound (v1.3.0)
 `Config.SlotSound = { Enabled, Volume }`. NUI only: the Web Audio API plays the jingle after a winning spin; the mute choice lasts until the window is reloaded. It is a sound only, the win is also shown in text, so players who cannot hear lose nothing.
+
+## Three card poker native dealer (v1.4.0)
+Source: the game's decompiled `three_card_poker` script (build 3407). Tables `tc1`-`tc4` use its table origins and headings (`scene` in `Config.Tables`; 4 seats each). The dealer is a local ped (`S_F_Y_Casino_01` or `S_M_Y_Casino_01`) put in a synchronised scene (`CreateSynchronizedScene` at the table origin, heading as the game) with the clips from `anim_casino_b@amb@casino@games@threecardpoker@dealer` and `...@shared@dealer@`: `idle` (loop), `deck_shuffle` (new round), `deck_pick_up`, `deck_deal_p01`-`p04`, `deck_deal_self`, `deck_put_down` (cards dealt), `reveal_self`, `reveal_played_pNN` / `reveal_folded_pNN` (show), `dealer_reaction_*` (result; `female_` prefix for the female model, `reaction_*_var_0N` for the male). Speech: `MINIGAME_DEALER_PLACE_BET`, `_CLOSED_BETS`, `_WINS`. The player's own win plays `DLC_VW_WIN_CHIPS` from `dlc_vw_table_games_frontend_sounds`. `Config.Dealers.Speech` and `.Sounds` switch the last two off. A missing clip or dictionary is skipped and the dealer stays in the idle.
+Not done yet: the seated player, the card and chip props, the game's camera, and the three card poker table prop (the casino interior already has it). Nothing here was tested in game.
+Fix in this version: the blackjack dealer reaction was called before it was defined in `client/main.lua`; that call is now declared first.
