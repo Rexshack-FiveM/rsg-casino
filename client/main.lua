@@ -507,7 +507,7 @@ local function rlSpot(key)
     local n = key:match('^n:(%d+)$')
     if n then
         n = tonumber(n)
-        if n == 0 then x, y = -0.045, 0.2725
+        if n == 0 then x, y = -0.07, 0.2725
         else x, y = (math.ceil(n / 3) - 1) * 0.081287 + 0.0406, RL_ROW_Y[3 - (n - 1) % 3] end
     elseif key:match('^c%d$') then x, y = 1.0157, RL_ROW_Y[4 - tonumber(key:sub(2))]
     elseif key:match('^d%d$') then x, y = (tonumber(key:sub(2)) - 1) * 0.325 + 0.1626, 0.111
@@ -984,28 +984,17 @@ end
 
 -- A camera above the layout and the mouse as the cursor, as in the game: the screen position of the mouse is turned into a ray from the
 -- camera, cut with the table top, and the closest spot of the layout becomes the target.
-local function rlBasis(cfg)
-    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
-    local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.0, 0.0, 0.0)
-    local ex = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 1.0, 0.0, 0.0)
-    local ey = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.0, 1.0, 0.0)
-    return o, { x = ex.x - o.x, y = ex.y - o.y }, { x = ey.x - o.x, y = ey.y - o.y }
-end
-
 local function rlCamOn(s)
     if s.cam or s.camOff then return end
     local cfg = tableConfig(s.v.id)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
+    -- above the layout, on the side of the outside bets, so the numbers read left to right with the zero on the left
     local ctr = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -0.2215, 0.947)
-    local sx, sy
-    if s.pos then sx, sy = s.pos.x - ctr.x, s.pos.y - ctr.y
-    else local b = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -1.2, 0.947) sx, sy = b.x - ctr.x, b.y - ctr.y end
-    local len = math.sqrt(sx * sx + sy * sy)
-    if len < 0.01 then sx, sy, len = 0.0, -1.0, 1.0 end
+    local pos = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.40, -0.85, 0.947 + 1.0)
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
-    SetCamCoord(cam, ctr.x + sx / len * 0.55, ctr.y + sy / len * 0.55, ctr.z + 0.95)
+    SetCamCoord(cam, pos.x, pos.y, pos.z)
     PointCamAtCoord(cam, ctr.x, ctr.y, ctr.z)
-    SetCamFov(48.0)
+    SetCamFov(50.0)
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 700, true, false)
     s.cam = cam
@@ -1023,35 +1012,26 @@ local rlCursor -- below
 local RL_CELLS = {}
 for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
 
--- Moves the target to the spot under the mouse; true when it changed.
+-- Moves the target to the spot closest to the mouse on the screen (the game's own projection of every spot, so no camera maths is
+-- needed); true when the target changed.
 local function rlAim(s)
     local nx, ny = GetDisabledControlNormal(0, 239), GetDisabledControlNormal(0, 240)
     if nx == s.mx and ny == s.my then return false end
     s.mx, s.my = nx, ny
-    local cam = s.cam
     local cfg = tableConfig(s.v.id)
-    local cp, cr = GetCamCoord(cam), GetCamRot(cam, 2)
-    local rx, rz = math.rad(cr.x), math.rad(cr.z)
-    local fx, fy, fz = -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx)
-    local px, py = math.cos(rz), math.sin(rz)
-    local ux, uy, uz = py * fz, -px * fz, px * fy - py * fx
+    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local w, hh = GetActiveScreenResolution()
-    local tanH = math.tan(math.rad(GetCamFov(cam) / 2))
-    local a, b = (nx - 0.5) * 2 * tanH * (w / hh), (0.5 - ny) * 2 * tanH
-    local dx, dy, dz = fx + px * a + ux * b, fy + py * a + uy * b, fz + uz * b
-    if dz >= -0.001 then return false end
-    local o, ex, ey = rlBasis(cfg)
-    local t = (o.z + 0.947 - cp.z) / dz
-    local hx, hy = cp.x + dx * t - o.x, cp.y + dy * t - o.y
-    local lx, ly = hx * ex.x + hy * ex.y, hx * ey.x + hy * ey.y
-    s.hit = { math.max(-0.1, math.min(1.1, lx)), math.max(-0.46, math.min(0.0, ly)) }
-    rlCursor(s)
     local best, bd = nil, 1e9
     for _, cell in ipairs(RL_CELLS) do
-        local sx, sy = rlSpot(cell.key)
-        local dd = (sx - lx) ^ 2 + (sy - ly) ^ 2
-        if dd < bd then best, bd = cell, dd end
+        local lx, ly = rlSpot(cell.key)
+        local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947)
+        local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
+        if on then
+            local dd = ((sx - nx) * w / hh) ^ 2 + (sy - ny) ^ 2
+            if dd < bd then best, bd = cell, dd end
+        end
     end
+    s.hit = nil
     if best and (best.r ~= s.cr or best.c ~= s.cc) then s.cr, s.cc = best.r, best.c return true end
     return false
 end
