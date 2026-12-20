@@ -102,5 +102,7 @@
   "key_rl_bet": "%s auf das Ziel setzen",
   "key_rl_amount": "E / X: Chipwert",
   "rl_column": "Kolonne %s",
-  "rl_target": "Auf"
+  "rl_target": "Auf",
+  "key_rl_mouse": "Zielen, klicken zum Setzen, Rad: Chipwert",
+  "key_rl_view": "Tischkamera"
 }

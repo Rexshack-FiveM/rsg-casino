@@ -102,5 +102,7 @@
   "key_rl_bet": "%s を対象に賭ける",
   "key_rl_amount": "E / X：チップの額",
   "rl_column": "コラム %s",
-  "rl_target": "対象"
+  "rl_target": "対象",
+  "key_rl_mouse": "狙う、クリックで賭ける、ホイール：チップの額",
+  "key_rl_view": "テーブルカメラ"
 }

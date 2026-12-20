@@ -102,5 +102,7 @@
   "key_rl_bet": "Apostar %s en el objetivo",
   "key_rl_amount": "E / X: valor de la ficha",
   "rl_column": "Columna %s",
-  "rl_target": "En"
+  "rl_target": "En",
+  "key_rl_mouse": "Apuntar, clic para apostar, rueda: valor de la ficha",
+  "key_rl_view": "Cámara del tapete"
 }

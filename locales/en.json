@@ -102,5 +102,7 @@
   "key_rl_bet": "Place %s on the target",
   "key_rl_amount": "E / X: chip value",
   "rl_column": "Column %s",
-  "rl_target": "On"
+  "rl_target": "On",
+  "key_rl_mouse": "Aim, click to bet, wheel: chip value",
+  "key_rl_view": "Layout camera"
 }

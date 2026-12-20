@@ -102,5 +102,7 @@
   "key_rl_bet": "Miser %s sur la cible",
   "key_rl_amount": "E / X : valeur du jeton",
   "rl_column": "Colonne %s",
-  "rl_target": "Sur"
+  "rl_target": "Sur",
+  "key_rl_mouse": "Viser, clic pour miser, molette : valeur du jeton",
+  "key_rl_view": "Caméra du tapis"
 }

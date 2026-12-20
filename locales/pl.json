@@ -102,5 +102,7 @@
   "key_rl_bet": "Postaw %s na celu",
   "key_rl_amount": "E / X: wartość żetonu",
   "rl_column": "Kolumna %s",
-  "rl_target": "Na"
+  "rl_target": "Na",
+  "key_rl_mouse": "Celuj, kliknij by postawić, kółko: wartość żetonu",
+  "key_rl_view": "Kamera stołu"
 }

@@ -408,7 +408,8 @@ function drawBar(d) {
   const bj = v.game === 'blackjack'
   const rl = v.game === 'roulette'
   if (v.phase === 'bet' && rl) {
-    hints.push(key('\u25C0 \u25B6 \u25B2 \u25BC', t('key_rl_move')), key('E / X', t('key_rl_amount')), key('Enter', t('key_rl_bet', num(d.amount))))
+    if (d.cam) hints.push(key('Mouse', t('key_rl_mouse')))
+    hints.push(key('\u25C0 \u25B6 \u25B2 \u25BC', t('key_rl_move')), key('E / X', t('key_rl_amount')), key('Enter', t('key_rl_bet', num(d.amount))), key('Z', t('key_rl_view')))
     if (mine.bet > 0) hints.push(key('Q', t('key_clear')))
   } else if (v.phase === 'bet') {
     hints.push(key('\u25C0 \u25B6', t(bj ? 'key_bj_amount' : 'key_amount')), key('Enter', t(bj ? 'key_bj_bet' : 'key_bet')))

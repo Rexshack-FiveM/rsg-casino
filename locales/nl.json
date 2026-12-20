@@ -102,5 +102,7 @@
   "key_rl_bet": "%s op het doel inzetten",
   "key_rl_amount": "E / X: chipwaarde",
   "rl_column": "Kolom %s",
-  "rl_target": "Op"
+  "rl_target": "Op",
+  "key_rl_mouse": "Richten, klik om in te zetten, wiel: chipwaarde",
+  "key_rl_view": "Tafelcamera"
 }

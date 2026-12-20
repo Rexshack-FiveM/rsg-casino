@@ -540,6 +540,9 @@ local function rlTableEntity(cfg)
     if e and e ~= 0 and DoesEntityExist(e) then return e end
 end
 
+-- The game's roulette script: the ball is its own object that is put on the Roulette_Wheel bone before every clip (the bone moves with
+-- the wheel), it stays hidden until the intro clip fires SHOW_BALL, the ball clips use flags 136704 and the wheel (the table prop) 131072
+-- followed by a forced animation update. The wheel goes from intro to loop on the clip event default_loop_position, the ball when its intro ends.
 local function rlBall(d, tbl)
     if d.ball and DoesEntityExist(d.ball) then DeleteEntity(d.ball) end
     d.ball = nil
@@ -548,14 +551,22 @@ local function rlBall(d, tbl)
     local pos, rot = GetWorldPositionOfEntityBone(tbl, bone), GetEntityBoneRotation(tbl, bone)
     local obj = spawnCard({ 'vw_prop_roulette_ball' }, pos.x, pos.y, pos.z, rot)
     if not obj then dbg('roulette: ball model not found') return nil end
-    SetEntityCoordsNoOffset(obj, pos.x, pos.y, pos.z, false, false, false)
-    SetEntityRotation(obj, rot.x, rot.y, rot.z, 2, true)
+    d.ballRot = rot -- the game reads the rotation once and keeps it
+    SetEntityVisible(obj, false, false)
     d.ball = obj
     return obj
 end
 
--- Spin: the dealer says no more bets and spins, the wheel and the ball run intro and loop, and exit_<N> lets the ball drop into the
--- pocket of the winning number so that it ends when the server's spin phase ends (the loop takes the time that is left).
+local function rlSnap(d, tbl)
+    local ball = d.ball
+    if not ball or not DoesEntityExist(ball) then return end
+    local bone = GetEntityBoneIndexByName(tbl, 'Roulette_Wheel')
+    if not bone or bone == -1 then return end
+    local pos, rot = GetWorldPositionOfEntityBone(tbl, bone), d.ballRot
+    SetEntityCoordsNoOffset(ball, pos.x, pos.y, pos.z, false, false, false)
+    if rot then SetEntityRotation(ball, rot.x, rot.y, rot.z, 2, true) end
+end
+
 local function rlSpin(d, v)
     local tbl = rlTableEntity(d.cfg)
     if not tbl or not loadDict(DICT_RLT) then dbg('roulette: table prop or the table clips are missing') return end
@@ -566,28 +577,50 @@ local function rlSpin(d, v)
     CreateThread(function()
         local ok, err = pcall(function()
             local ball = rlBall(d, tbl)
-            local function play(ent, clip, loop, stay)
-                if ent and DoesEntityExist(ent) and GetAnimDuration(DICT_RLT, clip) > 0.0 then
-                    PlayEntityAnim(ent, clip, DICT_RLT, 1000.0, loop, stay, false, 0.0, 136704)
-                    return true
-                end
-                dbg('roulette clip missing:', clip)
+            local function wheel(clip, loop, stay)
+                if GetAnimDuration(DICT_RLT, clip) > 0.0 then
+                    PlayEntityAnim(tbl, clip, DICT_RLT, 1000.0, loop, stay, false, 0.0, 131072)
+                    ForceEntityAiAndAnimationUpdate(tbl)
+                else dbg('roulette clip missing:', clip) end
+            end
+            local function ballClip(clip, loop, stay)
+                if ball and DoesEntityExist(ball) and GetAnimDuration(DICT_RLT, clip) > 0.0 then
+                    rlSnap(d, tbl)
+                    PlayEntityAnim(ball, clip, DICT_RLT, 1000.0, loop, stay, false, 0.0, 136704)
+                    ForceEntityAiAndAnimationUpdate(ball)
+                else dbg('roulette clip missing:', clip) end
             end
             runSeq(d, { 'no_more_bets', 'spin_wheel' })
-            local intro = GetAnimDuration(DICT_RLT, 'intro_ball')
-            local exitLen = GetAnimDuration(DICT_RLT, 'exit_' .. n .. '_ball')
-            play(tbl, 'intro_wheel', false, true)
-            play(ball, 'intro_ball', false, true)
-            Wait(math.floor(math.max(intro, 0.5) * 1000))
+            local introWheel, introBall = GetAnimDuration(DICT_RLT, 'intro_wheel'), GetAnimDuration(DICT_RLT, 'intro_ball')
+            local exitLen = math.max(GetAnimDuration(DICT_RLT, 'exit_' .. n .. '_ball'), GetAnimDuration(DICT_RLT, 'exit_' .. n .. '_wheel'))
+            wheel('intro_wheel', false, true)
+            ballClip('intro_ball', false, true)
+            local t0, shown, wheelLoop, ballLoop = GetGameTimer(), false, false, false
+            local wheelAt, ballAt
+            while d.rlToken == token do
+                local el = (GetGameTimer() - t0) / 1000.0
+                if not shown and ball and DoesEntityExist(ball) and (HasAnimEventFired(ball, GetHashKey('SHOW_BALL')) or el > 0.8) then
+                    SetEntityVisible(ball, true, false)
+                    ResetEntityAlpha(ball)
+                    shown = true
+                end
+                if not wheelLoop and (HasAnimEventFired(tbl, GetHashKey('default_loop_position')) or el >= introWheel) then
+                    wheel('loop_wheel', true, false)
+                    wheelLoop, wheelAt = true, el
+                end
+                if not ballLoop and ball and (not IsEntityPlayingAnim(ball, DICT_RLT, 'intro_ball', 3) or el >= introBall) then
+                    ballClip('loop_ball', true, false)
+                    ballLoop, ballAt = true, el
+                end
+                if el >= remaining - exitLen - 0.3 then break end
+                Wait(0)
+            end
             if d.rlToken ~= token then return end
-            play(tbl, 'loop_wheel', true, false)
-            play(ball, 'loop_ball', true, false)
-            local loop = remaining - intro - exitLen - 0.3
-            dbg(('roulette: %s, intro %.1f s, exit %.1f s, loop %.1f s of %.1f s'):format(tostring(v.result), intro, exitLen, loop, remaining))
-            if loop > 0 then Wait(math.floor(loop * 1000)) end
-            if d.rlToken ~= token then return end
-            play(tbl, 'exit_' .. n .. '_wheel', false, true)
-            play(ball, 'exit_' .. n .. '_ball', false, true)
+            dbg(('roulette: %s, intro wheel %.1f s (loop at %s), intro ball %.1f s (loop at %s), exit %.1f s, spin phase %.1f s'):format(tostring(v.result), introWheel, tostring(wheelAt), introBall, tostring(ballAt), exitLen, remaining))
+            if not ballLoop then ballClip('loop_ball', true, false) end
+            wheel('exit_' .. n .. '_wheel', false, true)
+            ballClip('exit_' .. n .. '_ball', false, true)
+            SetEntityVisible(ball, true, false)
         end)
         if not ok then print(('[rsg-casino] roulette spin: %s'):format(tostring(err))) end
     end)
@@ -694,6 +727,7 @@ function dealerReact(v)
     elseif v.game == 'roulette' then
         if v.phase == 'bet' then
             d.rlToken = (d.rlToken or 0) + 1 -- a spin that is still running stops
+            if d.ball and DoesEntityExist(d.ball) then DeleteEntity(d.ball) d.ball = nil end
             runSeq(d, {}) -- idle
             say(d, 'MINIGAME_DEALER_PLACE_BET')
         elseif v.phase == 'spin' then
@@ -942,6 +976,79 @@ local function tableConfig(id)
     for _, c in ipairs(Config.Tables) do if c.id == id then return c end end
 end
 
+-- A camera above the layout and the mouse as the cursor, as in the game: the screen position of the mouse is turned into a ray from the
+-- camera, cut with the table top, and the closest spot of the layout becomes the target.
+local function rlBasis(cfg)
+    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
+    local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.0, 0.0, 0.0)
+    local ex = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 1.0, 0.0, 0.0)
+    local ey = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.0, 1.0, 0.0)
+    return o, { x = ex.x - o.x, y = ex.y - o.y }, { x = ey.x - o.x, y = ey.y - o.y }
+end
+
+local function rlCamOn(s)
+    if s.cam or s.camOff then return end
+    local cfg = tableConfig(s.v.id)
+    local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
+    local ctr = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.39, -0.25, 0.947)
+    local sx, sy
+    if s.pos then sx, sy = s.pos.x - ctr.x, s.pos.y - ctr.y
+    else local b = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, 0.39, -1.2, 0.947) sx, sy = b.x - ctr.x, b.y - ctr.y end
+    local len = math.sqrt(sx * sx + sy * sy)
+    if len < 0.01 then sx, sy, len = 0.0, -1.0, 1.0 end
+    local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+    SetCamCoord(cam, ctr.x + sx / len * 0.55, ctr.y + sy / len * 0.55, ctr.z + 0.85)
+    PointCamAtCoord(cam, ctr.x, ctr.y, ctr.z)
+    SetCamFov(48.0)
+    SetCamActive(cam, true)
+    RenderScriptCams(true, true, 700, true, false)
+    SetMouseCursorActive(true)
+    s.cam = cam
+end
+
+local function rlCamOff(s)
+    if not s.cam then return end
+    RenderScriptCams(false, true, 700, true, false)
+    SetCamActive(s.cam, false)
+    DestroyCam(s.cam, false)
+    s.cam = nil
+    SetMouseCursorActive(false)
+end
+
+local RL_CELLS = {}
+for r, row in ipairs(RL_ROWS) do for c2, key in ipairs(row) do if not (key == 'n:0' and r ~= 2) then RL_CELLS[#RL_CELLS + 1] = { key = key, r = r, c = c2 } end end end
+
+-- Moves the target to the spot under the mouse; true when it changed.
+local function rlAim(s)
+    local nx, ny = GetDisabledControlNormal(0, 239), GetDisabledControlNormal(0, 240)
+    if nx == s.mx and ny == s.my then return false end
+    s.mx, s.my = nx, ny
+    local cam = s.cam
+    local cfg = tableConfig(s.v.id)
+    local cp, cr = GetCamCoord(cam), GetCamRot(cam, 2)
+    local rx, rz = math.rad(cr.x), math.rad(cr.z)
+    local fx, fy, fz = -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx)
+    local px, py = math.cos(rz), math.sin(rz)
+    local ux, uy, uz = py * fz, -px * fz, px * fy - py * fx
+    local w, hh = GetActiveScreenResolution()
+    local tanH = math.tan(math.rad(GetCamFov(cam) / 2))
+    local a, b = (nx - 0.5) * 2 * tanH * (w / hh), (0.5 - ny) * 2 * tanH
+    local dx, dy, dz = fx + px * a + ux * b, fy + py * a + uy * b, fz + uz * b
+    if dz >= -0.001 then return false end
+    local o, ex, ey = rlBasis(cfg)
+    local t = (o.z + 0.947 - cp.z) / dz
+    local hx, hy = cp.x + dx * t - o.x, cp.y + dy * t - o.y
+    local lx, ly = hx * ex.x + hy * ex.y, hx * ey.x + hy * ey.y
+    local best, bd = nil, 1e9
+    for _, cell in ipairs(RL_CELLS) do
+        local sx, sy = rlSpot(cell.key)
+        local dd = (sx - lx) ^ 2 + (sy - ly) ^ 2
+        if dd < bd then best, bd = cell, dd end
+    end
+    if best and (best.r ~= s.cr or best.c ~= s.cc) then s.cr, s.cc = best.r, best.c return true end
+    return false
+end
+
 local function rlLabel(key)
     local n = key:match('^n:(%d+)$')
     if n then
@@ -982,7 +1089,7 @@ end
 
 local function sendBar(s)
     if s.rl then rlCursor(s) end
-    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], target = s.rl and s.target or nil })
+    SendNUIMessage({ action = 'bar', labels = labels, table = s.v, amount = s.amounts[s.idx], target = s.rl and s.target or nil, cam = s.cam ~= nil })
 end
 
 local function slimKeys(s)
@@ -1006,6 +1113,23 @@ local function slimKeys(s)
             if IsControlJustPressed(0, KEY.leave) then
                 run(close)
                 s.quit = true
+            elseif s.rl and IsControlJustPressed(0, KEY.double) then
+                s.camOff = s.cam ~= nil
+                if s.camOff then rlCamOff(s) elseif v.phase == 'bet' then rlCamOn(s) end
+                sendBar(s)
+            elseif s.rl and v.phase == 'bet' and s.cam and (IsDisabledControlJustPressed(0, 24) or IsDisabledControlJustPressed(0, 237)) then
+                rlAim(s)
+                sendBar(s)
+                run(function()
+                    local amt = s.amounts[s.idx]
+                    local r = Callback.await('bet', s.key, amt)
+                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (amt >= v.min * 10 and 'HIGH' or amt >= v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } }) else notify(L(r and r.err or 'err_generic')) end
+                end)
+            elseif s.rl and v.phase == 'bet' and (IsDisabledControlJustPressed(0, 241) or IsDisabledControlJustPressed(0, 242)) then
+                s.idx = IsDisabledControlJustPressed(0, 241) and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
+                sendBar(s)
+            elseif s.rl and v.phase == 'bet' and s.cam and rlAim(s) then
+                sendBar(s)
             elseif s.rl and v.phase == 'bet' and (IsControlJustPressed(0, KEY.up) or IsControlJustPressed(0, KEY.down) or IsControlJustPressed(0, KEY.left) or IsControlJustPressed(0, KEY.right)) then
                 if IsControlJustPressed(0, KEY.up) then s.cr = math.max(1, s.cr - 1)
                 elseif IsControlJustPressed(0, KEY.down) then s.cr = math.min(#RL_ROWS, s.cr + 1) end
@@ -1020,7 +1144,7 @@ local function slimKeys(s)
             elseif s.rl and v.phase == 'bet' and IsControlJustPressed(0, KEY.bet) then
                 run(function()
                     local r = Callback.await('bet', s.key, s.amounts[s.idx])
-                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'place_bet' } }) else notify(L(r and r.err or 'err_generic')) end
+                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (s.amounts[s.idx] >= v.min * 10 and 'HIGH' or s.amounts[s.idx] >= v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } }) else notify(L(r and r.err or 'err_generic')) end
                 end)
             elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.right) then
                 s.idx = s.idx % #s.amounts + 1
@@ -1071,6 +1195,7 @@ function slimOpen(v)
     s.pos, s.rot = chairPose(tableConfig(v.id), s.slot) -- nil when the prop is not found: the player then plays standing
     slim, isOpen = s, true
     if s.pos then seatSeq(s, { { DICT_SEAT, 'sit_enter_left' } }) end
+    if s.rl and v.phase == 'bet' then rlCamOn(s) end
     sendBar(s)
     slimKeys(s)
 end
@@ -1081,6 +1206,14 @@ function slimUpdate(v)
     local was = s.v.phase
     s.v = v
     if v.phase ~= was then
+        if s.rl then
+            if v.phase == 'bet' then rlCamOn(s) else rlCamOff(s) end
+            if v.phase == 'result' then
+                local me = myRow(v)
+                local lvl = me and me.result == 'win' and ((me.won or 0) >= (me.bet or 1) * 5 and 'GREAT' or 'GOOD') or me and me.result == 'lose' and 'BAD' or nil
+                if lvl then seatSeq(s, { { DICT_RLP, 'REACTION_' .. lvl .. '_VAR01_SEAT' .. s.slot } }) end
+            end
+        end
         if v.phase == 'bet' then
             s.props = false
             seatSeq(s, {}) -- the old cards are gone: lean back to the idle sit
@@ -1111,6 +1244,7 @@ function slimClose()
     if not s then return end
     slim = nil
     if s.ghost and DoesEntityExist(s.ghost) then DeleteEntity(s.ghost) end
+    rlCamOff(s)
     local ped = PlayerPedId()
     local old = s.scene
     s.scene = nil

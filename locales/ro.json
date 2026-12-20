@@ -102,5 +102,7 @@
   "key_rl_bet": "Pariază %s pe țintă",
   "key_rl_amount": "E / X: valoarea jetonului",
   "rl_column": "Coloana %s",
-  "rl_target": "Pe"
+  "rl_target": "Pe",
+  "key_rl_mouse": "Țintește, clic pentru pariu, rotiță: valoarea jetonului",
+  "key_rl_view": "Camera mesei"
 }
