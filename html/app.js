@@ -187,7 +187,7 @@ function drawSlots(slot) {
     chipLed.textContent = num(res.chips)
     const won = res.win > 0
     msg.textContent = won ? t('you_won', num(res.win)) : t('no_win')
-    msg.className = won ? 'slotmsg win' : 'slotmsg'
+    msg.className = won ? 'slotmsg hit' : 'slotmsg'
     if (won) {
       // Not colour alone: the line flashes, a star marks the message and the win counter counts up.
       payline.classList.add('hit')
