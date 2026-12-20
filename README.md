@@ -44,3 +44,5 @@ A short win jingle plays in the slot window (longer for wins of 30x the bet or m
 
 ## Three card poker with the game's own dealer
 The four three card poker tables use the real table positions and headings of the game's casino. The dealer ped plays the game's own clips (shuffle, deal to each seat, reveal, reactions) in a synchronised scene at the table, talks with the game's own `MINIGAME_DEALER_*` lines and the win plays the game's chip sound. The rules, bets and payouts are still decided by the server. Not tested in game.
+
+The poker dealer also deals, shuffles and flips real 3D cards with the game's own animations (cards are local props; only your own cards show their face until the show). Not tested in game.

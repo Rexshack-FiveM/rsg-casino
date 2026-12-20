@@ -140,31 +140,145 @@ local function playDealer(d, dict, name, flag)
     TaskPlayAnim(d.ped, dict, d.prefix .. name, 4.0, -4.0, -1, flag, 0.0, false, false, false)
 end
 
--- Poker: plays a clip in a synchronised scene at the table. Returns the clip length in seconds (0 when the clip is missing).
-local function playScene(d, clip, loop)
+-- Card props (poker). The game spawns three real card props per hand at the table origin (z + 0.914) with the card's own model and
+-- animates them in the same scene as the dealer with the clip name + _card_a/_b/_c. Cards are made locally: your own cards get their real
+-- face, the others a random one that lies face down until the show, when they are rebuilt with the real face (the server sends it then).
+local SUIT_KEY = { S = 'spd', H = 'hrt', D = 'dia', C = 'club' }
+local RANK_KEY = { A = 'ace', J = 'jack', Q = 'queen', K = 'king' }
+local RANDOM_SUITS = { 'spd', 'hrt', 'dia', 'club' }
+local RANDOM_RANKS = { '02', '03', '04', '05', '06', '07', '08', '09', '10', 'jack', 'queen', 'king', 'ace' }
+local function cardModel(text)
+    local suit, rank
+    if type(text) == 'string' and #text >= 2 then
+        suit = SUIT_KEY[text:sub(-1)]
+        rank = text:sub(1, -2)
+        rank = RANK_KEY[rank] or (#rank == 1 and ('0' .. rank)) or rank
+    end
+    if not suit or not rank or rank:find('%?') then
+        suit, rank = RANDOM_SUITS[math.random(4)], RANDOM_RANKS[math.random(13)]
+    end
+    return GetHashKey(('vw_prop_cas_card_%s_%s'):format(suit, rank))
+end
+local CARD_KEYS = { 'a', 'b', 'c' }
+
+local function spawnCard(model, x, y, z, rot)
+    if not IsModelInCdimage(model) then return nil end
+    RequestModel(model)
+    local n = 0
+    while not HasModelLoaded(model) and n < 40 do Wait(50) n = n + 1 end
+    if not HasModelLoaded(model) then return nil end
+    local obj = CreateObject(model, x, y, z, false, false, false)
+    SetModelAsNoLongerNeeded(model)
+    if not obj or obj == 0 then return nil end
+    SetEntityCollision(obj, false, false)
+    if rot then SetEntityRotation(obj, rot.x, rot.y, rot.z, 2, true) end
+    return obj
+end
+
+local function clearCards(d)
+    for _, set in pairs(d.cards or {}) do
+        for _, p in ipairs(set) do if p.obj and DoesEntityExist(p.obj) then DeleteEntity(p.obj) end end
+    end
+    d.cards, d.active = {}, nil
+end
+
+-- The three props of one hand (key 'p1'..'p4', 'self' or 'deck'); texts are the card texts (nil or '??' = hidden).
+local function ensureCards(d, key, texts)
+    d.cards = d.cards or {}
+    if d.cards[key] then return d.cards[key] end
+    local o = d.cfg.scene.coords
+    local set = {}
+    for i = 1, 3 do
+        local obj = spawnCard(cardModel(texts and texts[i]), o.x, o.y, o.z + 0.914)
+        set[i] = { obj = obj }
+    end
+    d.cards[key] = set
+    return set
+end
+
+-- Same hand with the real faces, kept where the cards lie now.
+local function reskinCards(d, key, texts)
+    local set = d.cards and d.cards[key]
+    if not set or not texts then return end
+    for i = 1, 3 do
+        local p = set[i]
+        if p and p.obj and DoesEntityExist(p.obj) and texts[i] and texts[i] ~= '??' then
+            local pos, rot = GetEntityCoords(p.obj), GetEntityRotation(p.obj, 2)
+            DeleteEntity(p.obj)
+            p.obj = spawnCard(cardModel(texts[i]), pos.x, pos.y, pos.z, rot)
+            if p.obj then FreezeEntityPosition(p.obj, true) end
+        end
+    end
+end
+
+local function cardClipsExist(clip)
+    return loadDict(DICT_TC) and GetAnimDuration(DICT_TC, clip .. '_card_a') > 0.0
+end
+
+-- Cards stay where the finished clip left them: read the pose before the scene ends, put it back after.
+local function settleCards(d)
+    for _, p in ipairs(d.active or {}) do
+        if p.obj and DoesEntityExist(p.obj) then p.pos, p.rot = GetEntityCoords(p.obj), GetEntityRotation(p.obj, 2) end
+    end
+end
+local function restoreCards(d)
+    for _, p in ipairs(d.active or {}) do
+        if p.obj and DoesEntityExist(p.obj) and p.pos then
+            SetEntityCoordsNoOffset(p.obj, p.pos.x, p.pos.y, p.pos.z, false, false, false)
+            SetEntityRotation(p.obj, p.rot.x, p.rot.y, p.rot.z, 2, true)
+            FreezeEntityPosition(p.obj, true)
+        end
+    end
+    d.active = nil
+end
+
+-- Poker: plays a clip in a synchronised scene at the table. cards is a set from ensureCards to animate with it.
+-- Returns the clip length in seconds (0 when the clip is missing).
+local function playScene(d, clip, loop, cards)
     if not d or not DoesEntityExist(d.ped) or not d.cfg.scene then return 0.0 end
     local name = d.prefix .. clip
     for _, dict in ipairs({ DICT_TC, DICT_SHARED }) do
         if loadDict(dict) and GetAnimDuration(dict, name) > 0.0 then
             local sc = d.cfg.scene
-            if d.scene then DisposeSynchronizedScene(d.scene) end
+            if d.scene then
+                settleCards(d)
+                DisposeSynchronizedScene(d.scene)
+                d.scene = nil
+                restoreCards(d)
+            end
             d.scene = CreateSynchronizedScene(sc.coords.x, sc.coords.y, sc.coords.z, 0.0, 0.0, sc.heading + 0.0, 2)
             SetSynchronizedSceneLooped(d.scene, loop == true)
             TaskSynchronizedScene(d.ped, d.scene, dict, name, 1000.0, -8.0, 4, 1, 1148846080, 0)
+            if cards and dict == DICT_TC then
+                d.active = {}
+                for i, key in ipairs(CARD_KEYS) do
+                    local p = cards[i]
+                    if p and p.obj and DoesEntityExist(p.obj) and GetAnimDuration(dict, clip .. '_card_' .. key) > 0.0 then
+                        FreezeEntityPosition(p.obj, false)
+                        PlaySynchronizedEntityAnim(p.obj, d.scene, clip .. '_card_' .. key, dict, 1000.0, -1000.0, 0, 1148846080)
+                        d.active[#d.active + 1] = p
+                    end
+                end
+            end
             return GetAnimDuration(dict, name)
         end
     end
     return 0.0
 end
 
--- Plays the clips one after another, then goes back to the idle loop. A new sequence stops the one before it.
+-- Plays the steps one after another, then goes back to the idle loop. A step is a clip name, or { clip, key, texts = hand text, before = fn }.
+-- A new sequence stops the one before it.
 local function runSeq(d, steps)
     d.token = (d.token or 0) + 1
     local token = d.token
     CreateThread(function()
-        for _, clip in ipairs(steps) do
+        for _, step in ipairs(steps) do
             if d.token ~= token or not DoesEntityExist(d.ped) then return end
-            local len = playScene(d, clip, false)
+            if type(step) == 'string' then step = { clip = step } end
+            if step.before then step.before() end
+            local set
+            if step.key and cardClipsExist(step.clip) then set = ensureCards(d, step.key, step.texts) end
+            local len = playScene(d, step.clip, false, set)
             if len > 0.0 then Wait(math.floor(math.min(len, 6.0) * 1000)) end
         end
         if d.token == token and DoesEntityExist(d.ped) then playScene(d, 'idle', true) end
@@ -203,6 +317,7 @@ local function removeDealer(id)
     local d = dealers[id]
     if d then
         d.token = (d.token or 0) + 1
+        clearCards(d)
         if d.scene then DisposeSynchronizedScene(d.scene) end
         if DoesEntityExist(d.ped) then DeleteEntity(d.ped) end
     end
@@ -250,21 +365,29 @@ function dealerReact(v)
         end
     elseif v.game == 'threecard' then
         local female = d.prefix ~= ''
+        local function seatText(i) local row = v.seats and v.seats[i] return row and row.cards end
         if v.phase == 'bet' then
-            runSeq(d, { 'deck_shuffle' })
+            clearCards(d)
+            runSeq(d, { { clip = 'deck_shuffle', key = 'deck' } })
             say(d, 'MINIGAME_DEALER_PLACE_BET')
         elseif v.phase == 'decide' and previous ~= 'decide' then
-            local steps = { 'deck_pick_up' }
-            for i = 1, math.min(#(v.seats or {}), 4) do steps[#steps + 1] = ('deck_deal_p%02d'):format(i) end
-            steps[#steps + 1] = 'deck_deal_self'
-            steps[#steps + 1] = 'deck_put_down'
+            local steps = { { clip = 'deck_pick_up', key = 'deck' } }
+            for i = 1, math.min(#(v.seats or {}), 4) do
+                steps[#steps + 1] = { clip = ('deck_deal_p%02d'):format(i), key = 'p' .. i, texts = seatText(i) }
+            end
+            steps[#steps + 1] = { clip = 'deck_deal_self', key = 'self' }
+            steps[#steps + 1] = { clip = 'deck_put_down', key = 'deck' }
             runSeq(d, steps)
             say(d, 'MINIGAME_DEALER_CLOSED_BETS')
         elseif v.phase == 'show' then
-            local steps = { 'reveal_self' }
-            for i, s in ipairs(v.seats or {}) do
+            -- the server sends every hand now: rebuild the cards with their real faces, then flip them
+            local steps = { { clip = 'reveal_self', key = 'self', texts = v.dealer and v.dealer.cards, before = function() reskinCards(d, 'self', v.dealer and v.dealer.cards) end } }
+            for i, row in ipairs(v.seats or {}) do
                 if i > 4 then break end
-                if s.decided then steps[#steps + 1] = ('%s_p%02d'):format(s.play and 'reveal_played' or 'reveal_folded', i) end
+                if row.decided then
+                    steps[#steps + 1] = { clip = ('%s_p%02d'):format(row.play and 'reveal_played' or 'reveal_folded', i), key = 'p' .. i, texts = row.cards,
+                        before = function() reskinCards(d, 'p' .. i, row.cards) end }
+                end
             end
             runSeq(d, steps)
         elseif v.phase == 'result' then
