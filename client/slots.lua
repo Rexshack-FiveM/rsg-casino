@@ -165,7 +165,7 @@ local function cleanup(s)
     if s.movie then SetScaleformMovieAsNoLongerNeeded(s.movie) end
     if s.rt and IsNamedRendertargetRegistered(s.rtName) then ReleaseNamedRendertarget(s.rtName) end
     local ped = PlayerPedId()
-    if s.cam then RenderScriptCams(false, true, 600, true, false) DestroyCam(s.cam, false) end
+    if s.view then SetCamViewModeForContext(s.ctx, s.view) end
     if s.scene then DisposeSynchronizedScene(s.scene) end
     ClearPedTasks(ped)
     active = nil
@@ -257,16 +257,17 @@ function NativeSlots.open(index)
     anim(s, 'enter_left', false)
     Wait(2500)
     anim(s, 'base_idle', true)
-    local head = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
-    local mp = GetOffsetFromEntityInWorldCoords(machine, 0.0, 0.0, 1.2)
-    local dv = vector3(mp.x - head.x, mp.y - head.y, 0.0)
-    local dl = #dv > 0.001 and #dv or 1.0
-    local dir = dv / dl
-    s.cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
-    SetCamCoord(s.cam, head.x - dir.x * 0.45, head.y - dir.y * 0.45, head.z + 0.28)
-    PointCamAtCoord(s.cam, mp.x, mp.y, mp.z)
-    SetCamFov(s.cam, 45.0)
-    RenderScriptCams(true, true, 800, true, false)
+    -- the game's own view: it only switches camera view mode 4 (first person) while seated, no script camera
+    s.ctx = GetCamActiveViewModeContext()
+    s.view = GetCamViewModeForContext(s.ctx)
+    SetCamViewModeForContext(s.ctx, 4)
+    CreateThread(function() -- keep first person while seated, whatever the player presses
+        while s.alive do
+            if GetCamViewModeForContext(s.ctx) ~= 4 then SetCamViewModeForContext(s.ctx, 4) end
+            DisableControlAction(0, 0, true)
+            Wait(100)
+        end
+    end)
 
     CreateThread(function() -- display strip
         while s.alive do
