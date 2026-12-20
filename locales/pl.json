@@ -115,5 +115,12 @@
   "rl_zero": "Zero",
   "rl_won": "Wygrałeś %s żetonów",
   "rl_lost": "Przegrałeś %s żetonów",
-  "rl_nobet": "Brak zakładu"
+  "rl_nobet": "Brak zakładu",
+  "target_wheel": "Zakręć Kołem Fortuny",
+  "wheel_wait": "Możesz zakręcić kołem ponownie za %s",
+  "wheel_won_chips": "Wygrałeś %s żetonów",
+  "wheel_won_cash": "Wygrałeś $%s",
+  "wheel_won_item": "Wygrałeś %s x %s",
+  "wheel_title": "Koło Fortuny",
+  "err_wheel_wait": "Nie możesz jeszcze zakręcić kołem"
 }

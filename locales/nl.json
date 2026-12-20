@@ -115,5 +115,12 @@
   "rl_zero": "Nul",
   "rl_won": "Je hebt %s fiches gewonnen",
   "rl_lost": "Je hebt %s fiches verloren",
-  "rl_nobet": "Geen inzet"
+  "rl_nobet": "Geen inzet",
+  "target_wheel": "Draai aan het Rad van Fortuin",
+  "wheel_wait": "Je kunt het rad over %s weer draaien",
+  "wheel_won_chips": "Je hebt %s fiches gewonnen",
+  "wheel_won_cash": "Je hebt $%s gewonnen",
+  "wheel_won_item": "Je hebt %s x %s gewonnen",
+  "wheel_title": "Rad van Fortuin",
+  "err_wheel_wait": "Je kunt het rad nog niet draaien"
 }

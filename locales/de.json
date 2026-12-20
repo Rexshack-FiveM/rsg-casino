@@ -115,5 +115,12 @@
   "rl_zero": "Null",
   "rl_won": "Du hast %s Chips gewonnen",
   "rl_lost": "Du hast %s Chips verloren",
-  "rl_nobet": "Kein Einsatz"
+  "rl_nobet": "Kein Einsatz",
+  "target_wheel": "Glücksrad drehen",
+  "wheel_wait": "Du kannst das Rad in %s wieder drehen",
+  "wheel_won_chips": "Du hast %s Chips gewonnen",
+  "wheel_won_cash": "Du hast $%s gewonnen",
+  "wheel_won_item": "Du hast %s x %s gewonnen",
+  "wheel_title": "Glücksrad",
+  "err_wheel_wait": "Du kannst das Rad noch nicht drehen"
 }

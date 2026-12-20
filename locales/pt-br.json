@@ -115,5 +115,12 @@
   "rl_zero": "Zero",
   "rl_won": "Você ganhou %s fichas",
   "rl_lost": "Você perdeu %s fichas",
-  "rl_nobet": "Sem aposta"
+  "rl_nobet": "Sem aposta",
+  "target_wheel": "Girar a Roda da Fortuna",
+  "wheel_wait": "Você poderá girar a roda de novo em %s",
+  "wheel_won_chips": "Você ganhou %s fichas",
+  "wheel_won_cash": "Você ganhou $%s",
+  "wheel_won_item": "Você ganhou %s x %s",
+  "wheel_title": "Roda da Fortuna",
+  "err_wheel_wait": "Você ainda não pode girar a roda"
 }

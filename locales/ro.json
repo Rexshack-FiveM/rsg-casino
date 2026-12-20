@@ -115,5 +115,12 @@
   "rl_zero": "Zero",
   "rl_won": "Ai câștigat %s jetoane",
   "rl_lost": "Ai pierdut %s jetoane",
-  "rl_nobet": "Niciun pariu"
+  "rl_nobet": "Niciun pariu",
+  "target_wheel": "Învârte Roata Norocului",
+  "wheel_wait": "Poți învârti din nou roata peste %s",
+  "wheel_won_chips": "Ai câștigat %s jetoane",
+  "wheel_won_cash": "Ai câștigat $%s",
+  "wheel_won_item": "Ai câștigat %s x %s",
+  "wheel_title": "Roata Norocului",
+  "err_wheel_wait": "Nu poți învârti încă roata"
 }

@@ -1,7 +1,7 @@
 Config = {}
 
 -- Chips are an item in rsg-inventory (created automatically). One chip is worth Config.ChipValue dollars at the cage.
-Config.Debug = true -- prints what the card props and seat scenes do to the F8 console (turn off once poker works)
+Config.Debug = false -- prints what the card props and seat scenes do to the F8 console (turn off once poker works)
 Config.ChipItem = 'casino_chip'
 Config.ChipValue = 1
 Config.PayFrom = { 'cash', 'bank' } -- accounts tried, in order, when buying chips
@@ -100,3 +100,28 @@ Config.Exposure = { blackjack = 2, threecard = 7 } -- roulette is worked out per
 Config.LogWin = 5000      -- log any result where a player wins or loses at least this many chips
 Config.LogAlert = 50000   -- results this big get the alert level
 Config.LogCage = 10000    -- log chip purchases and cash outs of at least this many chips
+
+-- The Lucky Wheel (the game's own wheel at the casino entrance: prop, position and spin clips come from its script). One spin per player
+-- every Cooldown seconds, stored in rsg_casino_wheel. The server picks the prize; the wheel then turns and stops on it.
+-- The 20 segments follow the wheel's picture, from the segment at the pointer when it is at rest and onwards. The printed pictures
+-- (clothes, RP, cash, chips, mystery, car, discount) cannot be changed, so the prizes below are plain rewards you set freely:
+--   kind 'cash' (a cash payment), 'chips' (casino chips, taken from the house funds), 'item' (item = name, amount = count).
+-- weight: the chance of a segment is its weight divided by the sum of all weights.
+Config.Wheel = {
+    enabled = true,
+    coords = vector3(1111.0519, 229.8579, -49.133), -- the wheel
+    stand = vector3(1111.0519, 229.8492, -50.6409), -- where the player stands to spin it (also the start of the clips)
+    radius = 1.6,
+    cooldown = 86400, -- seconds between two spins of the same character
+    big = 3000, -- a prize of at least this many (cash or chips) gets the bigger win clip
+    segments = {
+        { kind = 'cash', amount = 250, weight = 8 }, { kind = 'cash', amount = 500, weight = 8 }, { kind = 'cash', amount = 750, weight = 6 }, { kind = 'cash', amount = 1000, weight = 5 },
+        { kind = 'chips', amount = 250, weight = 8 }, { kind = 'chips', amount = 500, weight = 8 }, { kind = 'chips', amount = 750, weight = 7 }, { kind = 'chips', amount = 1000, weight = 6 }, { kind = 'chips', amount = 1500, weight = 5 },
+        { kind = 'cash', amount = 2000, weight = 4 }, { kind = 'cash', amount = 3000, weight = 3 }, { kind = 'cash', amount = 4000, weight = 2 }, { kind = 'cash', amount = 5000, weight = 2 },
+        { kind = 'chips', amount = 2000, weight = 4 }, { kind = 'chips', amount = 3000, weight = 3 }, { kind = 'chips', amount = 4000, weight = 2 }, { kind = 'chips', amount = 5000, weight = 1 },
+        { kind = 'chips', amount = 10000, weight = 1 }, -- the mystery segment
+        { kind = 'chips', amount = 25000, weight = 1 }, -- the car segment: the jackpot
+        { kind = 'cash', amount = 100, weight = 5 },
+    },
+}
+Config.LogWheel = true -- log every spin to Discord (level alert for prizes of LogAlert or more)

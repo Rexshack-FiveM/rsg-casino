@@ -115,5 +115,12 @@
   "rl_zero": "ゼロ",
   "rl_won": "%s枚のチップを獲得",
   "rl_lost": "%s枚のチップを失いました",
-  "rl_nobet": "ベットなし"
+  "rl_nobet": "ベットなし",
+  "target_wheel": "ラッキーホイールを回す",
+  "wheel_wait": "あと%sでもう一度回せます",
+  "wheel_won_chips": "%s枚のチップを獲得",
+  "wheel_won_cash": "$%sを獲得",
+  "wheel_won_item": "%s x %sを獲得",
+  "wheel_title": "ラッキーホイール",
+  "err_wheel_wait": "まだホイールを回せません"
 }

@@ -1468,10 +1468,145 @@ AddEventHandler('onResourceStop', function(res)
     for _, o in pairs(tableProps) do if o ~= -1 and DoesEntityExist(o) then DeleteEntity(o) end end
 end)
 
+---------------------------------------------------------------- Lucky Wheel
+-- The game's wheel (vw_prop_vw_luckywheel_02a) is created by its own script, so it is spawned here, near the player only. Its turn is the
+-- game's: rotation about its y axis, an ease-out cubic from the start angle to the prize segment (18 degrees per segment, the picture
+-- turning the other way). The player uses the game's own clips of the wheel animation dictionary.
+local WHEEL_MODEL = 'vw_prop_vw_luckywheel_02a'
+local wheelObj, wheelAngle, wheelBusy, wheelOwned = nil, 0.0, false, false
+
+local function wheelEntity()
+    if wheelObj and DoesEntityExist(wheelObj) then return wheelObj end
+    local c = Config.Wheel.coords
+    local e = GetClosestObjectOfType(c.x, c.y, c.z, 1.0, GetHashKey(WHEEL_MODEL), false, false, false)
+    if e and e ~= 0 and DoesEntityExist(e) then wheelObj = e return e end
+    return nil
+end
+
+CreateThread(function()
+    if not Config.Wheel.enabled then return end
+    local c = Config.Wheel.coords
+    while true do
+        local near = #(GetEntityCoords(PlayerPedId()) - c) < 60.0
+        if near and not wheelEntity() then
+            local m = GetHashKey(WHEEL_MODEL)
+            if IsModelInCdimage(m) then
+                RequestModel(m)
+                local n = 0
+                while not HasModelLoaded(m) and n < 100 do Wait(10) n = n + 1 end
+                if HasModelLoaded(m) then
+                    wheelObj = CreateObjectNoOffset(m, c.x, c.y, c.z, false, false, false)
+                    wheelOwned = true
+                    FreezeEntityPosition(wheelObj, true)
+                    SetEntityCollision(wheelObj, true, true)
+                    wheelAngle = 0.0
+                    SetEntityRotation(wheelObj, 0.0, 0.0, 0.0, 2, true)
+                end
+            end
+        elseif not near and wheelObj and DoesEntityExist(wheelObj) then
+            if wheelOwned then DeleteEntity(wheelObj) end
+            wheelObj, wheelOwned = nil, false
+        end
+        Wait(near and 2000 or 4000)
+    end
+end)
+
+local function wheelDict()
+    local female = GetEntityModel(PlayerPedId()) == GetHashKey('mp_f_freemode_01')
+    return 'anim_casino_a@amb@casino@games@lucky7wheel@' .. (female and 'female' or 'male')
+end
+
+-- Plays one clip of the wheel dictionary on the player in a local scene at the wheel; waits for it to end unless it loops.
+local function wheelClip(dict, clip, loop, maxSecs)
+    local sp = Config.Wheel.stand
+    local ped = PlayerPedId()
+    local scene = CreateSynchronizedScene(sp.x, sp.y, sp.z, 0.0, 0.0, 0.0, 2)
+    SetSynchronizedSceneLooped(scene, loop and true or false)
+    SetSynchronizedSceneHoldLastFrame(scene, false)
+    TaskSynchronizedScene(ped, scene, dict, clip, 4.0, -4.0, 5, 0, 1000.0, 0)
+    dbg('wheel clip', clip)
+    if loop then return scene end
+    local t0 = GetGameTimer()
+    while IsSynchronizedSceneRunning(scene) and GetSynchronizedScenePhase(scene) < 0.97 and GetGameTimer() - t0 < (maxSecs or 8) * 1000 do Wait(30) end
+    return scene
+end
+
+-- The wheel's own turn: an ease-out cubic to the segment, as the game's script does.
+local function wheelTurn(obj, seg, secs)
+    local target = wheelAngle + 360.0 * 4 + ((18.0 * seg - wheelAngle) % 360.0)
+    local from = wheelAngle
+    local t0 = GetGameTimer()
+    while true do
+        local t = math.min(1.0, (GetGameTimer() - t0) / (secs * 1000.0))
+        local p = 1.0 - (1.0 - t) ^ 3
+        local ang = from + (target - from) * p
+        if DoesEntityExist(obj) then SetEntityRotation(obj, 0.0, -ang, 0.0, 2, true) end
+        if t >= 1.0 then break end
+        Wait(0)
+    end
+    wheelAngle = (18.0 * seg) % 360.0
+    if DoesEntityExist(obj) then SetEntityRotation(obj, 0.0, -wheelAngle, 0.0, 2, true) end
+end
+
+local function wheelClock(secs)
+    secs = math.ceil(secs)
+    local h, m = secs // 3600, (secs % 3600) // 60
+    return h > 0 and ('%dh %dm'):format(h, m) or ('%dm'):format(math.max(1, m))
+end
+
+local function useWheel()
+    if wheelBusy or not Config.Wheel.enabled then return end
+    if slim or isOpen then return end
+    local ped = PlayerPedId()
+    if IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
+    local obj = wheelEntity()
+    if not obj then return notify(L('err_generic')) end
+    wheelBusy = true
+    local r = Callback.await('wheelSpin')
+    if not (r and r.ok) then
+        wheelBusy = false
+        if r and r.wait then return notify(L('wheel_wait', wheelClock(r.wait))) end
+        return notify(L(r and r.err or 'err_generic'))
+    end
+    CreateThread(function()
+        local dict = wheelDict()
+        RequestAnimDict(dict)
+        local n = 0
+        while not HasAnimDictLoaded(dict) and n < 100 do Wait(20) n = n + 1 end
+        local ok = HasAnimDictLoaded(dict)
+        if ok then
+            local secs = 9.0
+            wheelClip(dict, 'Enter_to_ArmRaisedIDLE')
+            local turning = true
+            CreateThread(function() wheelTurn(obj, r.seg, secs) turning = false end)
+            wheelClip(dict, 'ArmRaisedIDLE_to_SpinningIDLE_Med', false, 6)
+            wheelClip(dict, 'SpinningIDLE_Medium', true)
+            local t0 = GetGameTimer()
+            while turning and GetGameTimer() - t0 < 20000 do Wait(50) end
+            wheelClip(dict, r.big and 'Win_Big' or 'Win', false, 6)
+            sound('DLC_VW_WIN_CHIPS')
+            SendNUIMessage({ action = 'wheel', labels = labels, kind = r.kind, amount = r.amount, item = r.item })
+            wheelClip(dict, 'Exit_to_Standing', false, 5)
+        else
+            -- no clips: the wheel still turns and the prize is shown
+            wheelTurn(obj, r.seg, 7.0)
+            sound('DLC_VW_WIN_CHIPS')
+            SendNUIMessage({ action = 'wheel', labels = labels, kind = r.kind, amount = r.amount, item = r.item })
+        end
+        ClearPedTasks(PlayerPedId())
+        RemoveAnimDict(dict)
+        Wait(5000)
+        wheelBusy = false
+    end)
+end
+
 ---------------------------------------------------------------- spots
 -- Every place the player can use: the cage, the slot machines and the tables.
 local spots = {}
 spots[#spots + 1] = { coords = Config.Cage.coords, label = 'target_cage', icon = 'fa-solid fa-coins', run = openCage, name = 'cage' }
+if Config.Wheel and Config.Wheel.enabled then
+    spots[#spots + 1] = { coords = Config.Wheel.stand + vector3(0.0, 0.0, 0.8), label = 'target_wheel', icon = 'fa-solid fa-circle-notch', run = useWheel, name = 'wheel' }
+end
 for i, c in ipairs(Config.Slots) do
     spots[#spots + 1] = { coords = c, label = 'target_slots', icon = 'fa-solid fa-dice', run = function() openSlots(i) end, name = 'slot' .. i }
 end
@@ -1546,4 +1681,6 @@ AddEventHandler('onResourceStop', function(res)
     for id in pairs(dealers) do removeDealer(id) end
     for id in pairs(chips) do clearChips(id) end
     if slim then slim = nil ClearPedTasks(PlayerPedId()) end
+    if wheelObj and wheelOwned and DoesEntityExist(wheelObj) then DeleteEntity(wheelObj) end
+    if wheelBusy then ClearPedTasks(PlayerPedId()) end
 end)

@@ -474,6 +474,7 @@ window.addEventListener('message', e => {
   } else if (d.action === 'aim') aim.hidden = !d.on
   else if (d.action === 'bar') drawBar(d)
   else if (d.action === 'table' && S.mode === 'table') drawTable(d.table)
+  else if (d.action === 'wheel') showWheel(d)
   else if (d.action === 'hide') { aim.hidden = true; rlres.hidden = true; stopTimer(); root.hidden = true; root.replaceChildren(); bar.hidden = true; bar.replaceChildren(); S.mode = null }
 })
 
@@ -490,3 +491,15 @@ aim.addEventListener('mousemove', e => {
 aim.addEventListener('mousedown', e => { if (e.button === 0) post('aimClick') })
 aim.addEventListener('contextmenu', e => { e.preventDefault(); post('aimRemove') })
 aim.addEventListener('wheel', e => { e.preventDefault(); post('aimWheel', { dir: e.deltaY }) }, { passive: false })
+
+/* Lucky Wheel prize */
+const whres = document.getElementById('whres')
+let whTimer = null
+function showWheel(d) {
+  if (d.labels) S.labels = d.labels
+  const text = d.kind === 'cash' ? t('wheel_won_cash', num(d.amount)) : d.kind === 'item' ? t('wheel_won_item', num(d.amount), d.item || '') : t('wheel_won_chips', num(d.amount))
+  whres.replaceChildren(h('div', { class: 'whtitle', text: t('wheel_title') }), h('div', { class: 'whline', text: '\u2713 ' + text }))
+  whres.hidden = false
+  clearTimeout(whTimer)
+  whTimer = setTimeout(() => { whres.hidden = true }, 7000)
+}

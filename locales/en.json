@@ -115,5 +115,12 @@
   "rl_zero": "Zero",
   "rl_won": "You won %s chips",
   "rl_lost": "You lost %s chips",
-  "rl_nobet": "No bet placed"
+  "rl_nobet": "No bet placed",
+  "target_wheel": "Spin the Lucky Wheel",
+  "wheel_wait": "You can spin the wheel again in %s",
+  "wheel_won_chips": "You won %s chips",
+  "wheel_won_cash": "You won $%s",
+  "wheel_won_item": "You won %s x %s",
+  "wheel_title": "Lucky Wheel",
+  "err_wheel_wait": "You can't spin the wheel yet"
 }
