@@ -608,7 +608,7 @@ local function rlSpin(d, v)
                     wheel('loop_wheel', true, false)
                     wheelLoop, wheelAt = true, el
                 end
-                if not ballLoop and ball and (not IsEntityPlayingAnim(ball, DICT_RLT, 'intro_ball', 3) or el >= introBall) then
+                if not ballLoop and ball and ((el > 0.5 and not IsEntityPlayingAnim(ball, DICT_RLT, 'intro_ball', 3)) or el >= introBall) then
                     ballClip('loop_ball', true, false)
                     ballLoop, ballAt = true, el
                 end
@@ -1002,7 +1002,6 @@ local function rlCamOn(s)
     SetCamFov(48.0)
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 700, true, false)
-    SetMouseCursorActive(true)
     s.cam = cam
 end
 
@@ -1012,7 +1011,6 @@ local function rlCamOff(s)
     SetCamActive(s.cam, false)
     DestroyCam(s.cam, false)
     s.cam = nil
-    SetMouseCursorActive(false)
 end
 
 local RL_CELLS = {}
@@ -1098,6 +1096,7 @@ local function slimKeys(s)
         local function run(fn) if busy then return end busy = true CreateThread(function() fn() busy = false end) end
         while slim == s do
             DisableAllControlActions(0)
+            if s.cam then SetMouseCursorThisFrame() end -- the mouse arrow is drawn while the layout camera is on
             for _, c in ipairs(KEEP) do EnableControlAction(0, c, true) end
             for _, c in pairs(KEY) do EnableControlAction(0, c, true) end
             if IsEntityDead(PlayerPedId()) then TriggerEvent('rsg-casino:client:close') break end
