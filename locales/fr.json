@@ -128,5 +128,8 @@
   "horse_help": "Souris : cliquez sur un cheval, les flèches ou Parier, molette : mise, clic droit : retour. Touches : 1-6, Q / E, Y, Espace, Retour arrière",
   "horse_won": "Votre cheval a gagné ! Vous gagnez %s jetons",
   "horse_lost": "Votre cheval n'a pas gagné cette fois",
-  "horse_pick": "Choisissez d'abord un cheval (1-6)"
+  "horse_pick": "Choisissez d'abord un cheval (1-6)",
+  "horse_status": "%s  |  cote %s  |  mise %s  |  gain %s",
+  "horse_status_none": "Choisissez un cheval (1-6 ou clic)  |  mise %s",
+  "horse_status_run": "La course est lancée..."
 }

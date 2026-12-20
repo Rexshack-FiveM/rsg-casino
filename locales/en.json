@@ -128,5 +128,8 @@
   "horse_help": "Mouse: click a horse, the arrows or Place Bet, wheel: bet, right click: back. Keys: 1-6, Q / E, Y, Space, Backspace",
   "horse_won": "Your horse won! You win %s chips",
   "horse_lost": "Your horse did not win this time",
-  "horse_pick": "Pick a horse first (1-6)"
+  "horse_pick": "Pick a horse first (1-6)",
+  "horse_status": "%s  |  odds %s  |  bet %s  |  payout %s",
+  "horse_status_none": "Pick a horse (1-6 or click)  |  bet %s",
+  "horse_status_run": "The race is on..."
 }

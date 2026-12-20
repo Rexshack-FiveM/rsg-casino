@@ -1857,6 +1857,7 @@ local function hrPlace()
     if hr.state ~= 'pick' then return end
     if (hr.horse or 0) < 1 then return notify(L('horse_pick')) end
     if hr.bet > hr.chips then return notify(L('err_chips')) end
+    dbg('inside track: placing', hr.horse, hr.bet)
     hr.state = 'wait'
     local r = Callback.await('horseBet', hr.horse, hr.bet)
     dbg('inside track: bet answer', r and r.ok, r and r.err)
@@ -1920,9 +1921,6 @@ local function hrPick(i)
     if hr.state ~= 'pick' then return end
     hr.horse = i
     hrValues(hr.console, true)
-    BeginScaleformMovieMethod(hr.console, 'SET_DETAIL_HORSE')
-    ScaleformMovieMethodAddParamInt(i)
-    EndScaleformMovieMethod()
 end
 
 local function hrBump(dir)
@@ -2050,6 +2048,32 @@ RegisterNUICallback('aimWheel', function(d, cb)
     cb({})
 end)
 
+
+local function hrText(str, x, y, scale)
+    SetTextFont(4)
+    SetTextScale(0.0, scale)
+    SetTextColour(255, 255, 255, 255)
+    SetTextOutline()
+    SetTextCentre(true)
+    BeginTextCommandDisplayText('STRING')
+    AddTextComponentSubstringPlayerName(str)
+    EndTextCommandDisplayText(x, y)
+end
+
+-- our own status line at the bottom: it shows what the keys and the mouse have set, whatever the game's screen shows
+local function hrStatus()
+    if hr.state == 'pick' then
+        if (hr.horse or 0) > 0 then
+            local h = HorseData[hr.horses[hr.horse]]
+            hrText(L('horse_status', hr.horse .. ' ' .. GetLabelText(h[6]), h[1] .. '/1', hr.bet, hr.bet + hr.bet * h[1]), 0.5, 0.925, 0.55)
+        else
+            hrText(L('horse_status_none', hr.bet), 0.5, 0.925, 0.55)
+        end
+    elseif hr.state == 'run' or hr.state == 'wait' then
+        hrText(L('horse_status_run'), 0.5, 0.925, 0.55)
+    end
+end
+
 local HR_BLOCK = { 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 44, 45, 47, 51, 52, 53, 54, 55, 58, 59, 63, 64, 75, 140, 141, 142, 143, 257, 263, 264 }
 
 local function useHorses()
@@ -2082,6 +2106,8 @@ local function useHorses()
             DrawRect(0.5, 0.5, 1.0, 1.0, 0, 0, 0, 255)
             SetScriptGfxDrawOrder(1)
             DrawScaleformMovieFullscreen(hr.console, 255, 255, 255, 255, 0)
+            SetScriptGfxDrawOrder(2)
+            hrStatus()
             if IsEntityDead(PlayerPedId()) then hrClose() break end
             if hr.state == 'pick' then
                 for _, c in ipairs({ 188, 187, 189, 190 }) do

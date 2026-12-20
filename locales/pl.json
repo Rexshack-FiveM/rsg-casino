@@ -128,5 +128,8 @@
   "horse_help": "Mysz: kliknij konia, strzałki lub Postaw zakład, kółko: zakład, prawy przycisk: wstecz. Klawisze: 1-6, Q / E, Y, Spacja, Backspace",
   "horse_won": "Twój koń wygrał! Wygrywasz %s żetonów",
   "horse_lost": "Twój koń tym razem nie wygrał",
-  "horse_pick": "Najpierw wybierz konia (1-6)"
+  "horse_pick": "Najpierw wybierz konia (1-6)",
+  "horse_status": "%s  |  kurs %s  |  zakład %s  |  wygrana %s",
+  "horse_status_none": "Wybierz konia (1-6 lub klik)  |  zakład %s",
+  "horse_status_run": "Wyścig trwa..."
 }

@@ -128,5 +128,8 @@
   "horse_help": "Maus: Pferd, Pfeile oder Wette platzieren anklicken, Rad: Einsatz, Rechtsklick: zurück. Tasten: 1-6, Q / E, Y, Leertaste, Rücktaste",
   "horse_won": "Dein Pferd hat gewonnen! Du gewinnst %s Chips",
   "horse_lost": "Dein Pferd hat diesmal nicht gewonnen",
-  "horse_pick": "Wähle zuerst ein Pferd (1-6)"
+  "horse_pick": "Wähle zuerst ein Pferd (1-6)",
+  "horse_status": "%s  |  Quote %s  |  Einsatz %s  |  Gewinn %s",
+  "horse_status_none": "Wähle ein Pferd (1-6 oder Klick)  |  Einsatz %s",
+  "horse_status_run": "Das Rennen läuft..."
 }

@@ -128,5 +128,8 @@
   "horse_help": "Muis: klik op een paard, de pijlen of Inzet plaatsen, wiel: inzet, rechtsklik: terug. Toetsen: 1-6, Q / E, Y, Spatie, Backspace",
   "horse_won": "Je paard heeft gewonnen! Je wint %s fiches",
   "horse_lost": "Je paard heeft deze keer niet gewonnen",
-  "horse_pick": "Kies eerst een paard (1-6)"
+  "horse_pick": "Kies eerst een paard (1-6)",
+  "horse_status": "%s  |  odds %s  |  inzet %s  |  uitbetaling %s",
+  "horse_status_none": "Kies een paard (1-6 of klik)  |  inzet %s",
+  "horse_status_run": "De race is bezig..."
 }

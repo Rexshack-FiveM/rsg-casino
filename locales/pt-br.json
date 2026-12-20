@@ -128,5 +128,8 @@
   "horse_help": "Mouse: clique em um cavalo, nas setas ou em Apostar, roda: aposta, botão direito: voltar. Teclas: 1-6, Q / E, Y, Espaço, Backspace",
   "horse_won": "Seu cavalo ganhou! Você ganha %s fichas",
   "horse_lost": "Seu cavalo não ganhou desta vez",
-  "horse_pick": "Escolha um cavalo primeiro (1-6)"
+  "horse_pick": "Escolha um cavalo primeiro (1-6)",
+  "horse_status": "%s  |  odds %s  |  aposta %s  |  prêmio %s",
+  "horse_status_none": "Escolha um cavalo (1-6 ou clique)  |  aposta %s",
+  "horse_status_run": "A corrida está acontecendo..."
 }
