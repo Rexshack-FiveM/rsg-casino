@@ -60,7 +60,7 @@ Callback.register('wheelSpin', function(src)
     elseif seg.kind == 'car' then
         given = true -- handed over above
     elseif seg.kind == 'item' and seg.item then
-        given = inv:AddItem(src, seg.item, seg.amount or 1) == true
+        given = inv:AddItem(src, seg.item, seg.amount or 1, seg.metadata) == true
         if not given then core:AddMoney(src, 'cash', 500, 'casino:wheel') end
     end
     if Config.LogWheel then
