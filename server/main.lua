@@ -54,11 +54,11 @@ function Casino.giveChips(src, n)
     if not n or n < 1 then return true end
     if inv:AddItem(src, Config.ChipItem, n) then return true end
     core:AddMoney(src, 'bank', n * Config.ChipValue, 'transfer:casino_payout')
-    TriggerClientEvent('rsg-core:client:notify', src, L('paid_bank', n * Config.ChipValue))
+    exports['rsg-core']:Notify(src, { description = L('paid_bank', n * Config.ChipValue), type = 'success', icon = 'money' })
     return false
 end
 
-function Casino.notify(src, text) TriggerClientEvent('rsg-core:client:notify', src, text) end
+function Casino.notify(src, text, kind) exports['rsg-core']:Notify(src, text, kind) end
 
 ---------------------------------------------------------------- house bankroll
 local dirty = false

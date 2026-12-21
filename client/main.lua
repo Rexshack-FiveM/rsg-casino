@@ -8,7 +8,7 @@ local slim -- the seated three card poker or blackjack session (nil when not sea
 local slimOpen, slimUpdate, slimClose
 local updateChips, clearChips -- the chip props on the poker table, see the chips section
 
-local function notify(msg) exports['rsg-core']:Notify(msg) end
+local function notify(msg, kind, icon) exports['rsg-core']:Notify({ description = msg, type = kind, icon = icon }) end
 
 ---------------------------------------------------------------- screen
 -- Keeps push-to-talk working while the screen has the mouse: the game ignores every other control meanwhile.
@@ -63,7 +63,7 @@ end
 local function openCage()
     if not canOpen() then return end
     local res = Callback.await('cageOpen')
-    if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
+    if not res or not res.ok then return notify(L(res and res.err or 'err_generic'), 'error') end
     mode = 'cage'
     show({ mode = 'cage', cage = res })
 end
@@ -78,7 +78,7 @@ end
 local function openSlots(index)
     if not canOpen() then return end
     local res = Callback.await('slotOpen', index)
-    if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
+    if not res or not res.ok then return notify(L(res and res.err or 'err_generic'), 'error') end
     mode, slotIndex = 'slots', index
     show({ mode = 'slots', slot = { index = index, bets = Config.SlotBets, chips = res.chips, pays = slotPays(), two = Config.TwoCherries, sound = Config.SlotSound.Enabled, volume = Config.SlotSound.Volume } })
 end
@@ -86,7 +86,7 @@ end
 local function openTable(id)
     if not canOpen() then return end
     local res = Callback.await('join', id)
-    if not res or not res.ok then return notify(L(res and res.err or 'err_generic')) end
+    if not res or not res.ok then return notify(L(res and res.err or 'err_generic'), 'error') end
     mode, tableId = 'table', id
     if res.table.game ~= 'slots' then slimOpen(res.table) -- poker and blackjack: sit down, no window
     else show({ mode = 'table', table = res.table }) end
@@ -100,7 +100,7 @@ RegisterNetEvent('rsg-casino:client:table', function(v)
         mode, tableId = nil, nil
         slimClose()
         hide()
-        notify(L('left_table'))
+        notify(L('left_table'), 'info')
         return
     end
     dealerReact(v)
@@ -1223,7 +1223,7 @@ local function rlPlace(s)
         local r = Callback.await('bet', s.key, amt)
         if r and r.ok then
             seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (amt >= s.v.min * 10 and 'HIGH' or amt >= s.v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } })
-        else notify(L(r and r.err or 'err_generic')) end
+        else notify(L(r and r.err or 'err_generic'), 'error') end
         s.placing = false
     end)
 end
@@ -1271,7 +1271,7 @@ local function slimKeys(s)
             elseif s.rl and v.phase == 'bet' and IsControlJustPressed(0, KEY.bet) then
                 run(function()
                     local r = Callback.await('bet', s.key, s.amounts[s.idx])
-                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (s.amounts[s.idx] >= v.min * 10 and 'HIGH' or s.amounts[s.idx] >= v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } }) else notify(L(r and r.err or 'err_generic')) end
+                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (s.amounts[s.idx] >= v.min * 10 and 'HIGH' or s.amounts[s.idx] >= v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } }) else notify(L(r and r.err or 'err_generic'), 'error') end
                 end)
             elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.right) then
                 s.idx = s.idx % #s.amounts + 1
@@ -1285,7 +1285,7 @@ local function slimKeys(s)
                     if r and r.ok then
                         if s.bj then seatSeq(s, { { DICT_BJP, s.amounts[s.idx] > v.min * 5 and 'place_bet_large' or 'place_bet_small' } })
                         else seatSeq(s, { { DICT_TCP, 'bet_ante' } }) end
-                    else notify(L(r and r.err or 'err_generic')) end
+                    else notify(L(r and r.err or 'err_generic'), 'error') end
                 end)
             elseif v.phase == 'bet' and me and me.bet > 0 and IsControlJustPressed(0, KEY.clear) then
                 run(function() Callback.await('clear') end)
@@ -1294,13 +1294,13 @@ local function slimKeys(s)
                     local r = Callback.await('act', bjAction)
                     if r and r.ok then
                         seatSeq(s, { { DICT_BJP, ({ hit = 'request_card', stand = 'decline_card_001', double = 'place_bet_double_down' })[bjAction] } })
-                    else notify(L(r and r.err or 'err_generic')) end
+                    else notify(L(r and r.err or 'err_generic'), 'error') end
                 end)
             elseif v.phase == 'decide' and me and me.bet > 0 and not me.decided and (IsControlJustPressed(0, KEY.play) or IsControlJustPressed(0, KEY.fold)) then
                 local action = IsControlJustPressed(0, KEY.play) and 'play' or 'fold'
                 run(function()
                     local r = Callback.await('act', action)
-                    if r and r.ok then seatSeq(s, { { DICT_TCP, action == 'play' and 'cards_play' or 'cards_fold', true } }) else notify(L(r and r.err or 'err_generic')) end
+                    if r and r.ok then seatSeq(s, { { DICT_TCP, action == 'play' and 'cards_play' or 'cards_fold', true } }) else notify(L(r and r.err or 'err_generic'), 'error') end
                 end)
             end
             end)
@@ -1671,19 +1671,19 @@ end
 
 local function useWheel()
     if wheelBusy or not Config.Wheel.enabled then return end
-    if slim or isOpen then return notify(L('err_busy')) end
+    if slim or isOpen then return notify(L('err_busy'), 'warn') end
     local ped = PlayerPedId()
     if IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
     local obj = wheelEntity()
-    if not obj then return notify(L('err_generic')) end
+    if not obj then return notify(L('err_generic'), 'error') end
     wheelBusy = true
     dbg('wheel: asking the server (a missing answer after 15 s means server/wheel.lua is not loaded: run refresh, then restart rsg-casino)')
     local r = Callback.await('wheelSpin')
     dbg('wheel: answer', r and r.ok, r and r.err, r and r.seg)
     if not (r and r.ok) then
         wheelBusy = false
-        if r and r.wait then return notify(L('wheel_wait', wheelClock(r.wait))) end
-        return notify(L(r and r.err or 'err_generic'))
+        if r and r.wait then return notify(L('wheel_wait', wheelClock(r.wait)), 'warn') end
+        return notify(L(r and r.err or 'err_generic'), 'error')
     end
     CreateThread(function()
         local dict = wheelDict()
@@ -1856,15 +1856,15 @@ end
 
 local function hrPlace()
     if hr.state ~= 'pick' then return end
-    if (hr.horse or 0) < 1 then return notify(L('horse_pick')) end
-    if hr.bet > hr.chips then return notify(L('err_chips')) end
+    if (hr.horse or 0) < 1 then return notify(L('horse_pick'), 'warn') end
+    if hr.bet > hr.chips then return notify(L('err_chips'), 'error') end
     dbg('inside track: placing', hr.horse, hr.bet)
     hr.state = 'wait'
     local r = Callback.await('horseBet', hr.horse, hr.bet)
     dbg('inside track: bet answer', r and r.ok, r and r.err)
     if not (r and r.ok) then
         hr.state = 'pick'
-        return notify(L(r and r.err or 'err_generic'))
+        return notify(L(r and r.err or 'err_generic'), 'error')
     end
     hr.chips = r.chips
     hr.state = 'run'
@@ -1905,11 +1905,11 @@ RegisterNetEvent('rsg-casino:client:horseDone', function(d)
             hrScreen(hrWallMovie, 4)
         end
     end)
-    notify(d.win and L('horse_won', d.payout) or L('horse_lost'))
+    notify(d.win and L('horse_won', d.payout) or L('horse_lost'), d.win and 'success' or 'info', d.win and 'money' or nil)
     SetTimeout(9000, function()
         if hrOpen and hr.state == 'done' then
             local ok, err = hrNewRace()
-            if not ok then hrClose() notify(L(err)) end
+            if not ok then hrClose() notify(L(err), 'error') end
         end
     end)
 end)
@@ -1941,7 +1941,7 @@ end
 
 local function hrTryPlace()
     if hr.state ~= 'pick' then return end
-    if (hr.horse or 0) < 1 then return notify(L('horse_pick')) end
+    if (hr.horse or 0) < 1 then return notify(L('horse_pick'), 'warn') end
     CreateThread(hrPlace)
 end
 
@@ -2032,7 +2032,7 @@ RegisterNUICallback('aimRemove', function(_, cb)
     if s and s.cam and s.v.phase == 'bet' then
         rlAim(s) sendBar(s)
         local r = Callback.await('unbet', s.key)
-        if not (r and r.ok) then notify(L(r and r.err or 'err_generic')) end
+        if not (r and r.ok) then notify(L(r and r.err or 'err_generic'), 'error') end
     end
     cb({})
 end)
@@ -2079,12 +2079,12 @@ local HR_BLOCK = { 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 44, 45, 4
 
 local function useHorses()
     if hrOpen or hrBusy or not (Config.Horse and Config.Horse.enabled) then return end
-    if slim or isOpen or wheelBusy then return notify(L('err_busy')) end
+    if slim or isOpen or wheelBusy then return notify(L('err_busy'), 'warn') end
     local ped = PlayerPedId()
     if IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
     hrBusy = true
     hr.console = sfLoad('HORSE_RACING_CONSOLE')
-    if not hr.console then hrBusy = false return notify(L('err_generic')) end
+    if not hr.console then hrBusy = false return notify(L('err_generic'), 'error') end
     hrWallStart()
     local ok, err = hrNewRace()
     if not ok then
@@ -2092,12 +2092,12 @@ local function useHorses()
         hrWallStop()
         hr = {}
         hrBusy = false
-        return notify(L(err))
+        return notify(L(err), 'error')
     end
     hrOpen = true
     FreezeEntityPosition(ped, true)
     rlFocus(true)
-    notify(L('horse_help'))
+    notify(L('horse_help'), 'info')
     CreateThread(function()
         while hrOpen do
             Wait(0)
@@ -2161,7 +2161,7 @@ if Config.Teleport and Config.Teleport.enabled then
         busyTp = true
         local res = Callback.await('teleport', dir)
         if not res or not res.ok then
-            if res and res.err then notify(L(res.err)) end
+            if res and res.err then notify(L(res.err), 'error') end
             busyTp = false
             return
         end

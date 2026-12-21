@@ -209,3 +209,6 @@ The car segment of the Lucky Wheel (`kind = 'car'`, weight 1) gives the winner t
 
 ## Phone exports (1.19.0)
 Read-only server exports for rsg-phone: `GetChipInfo()` returns `{ item, value }` (the chip item and its dollar value) and `GetTables()` returns `{ id, game, label, seats, min, max }` for each shared table. Neither changes anything.
+
+## Notifications (1.23.0)
+Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.

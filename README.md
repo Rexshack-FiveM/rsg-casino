@@ -136,3 +136,6 @@ House funds are saved to the database in batches (at most every 5 seconds and wh
 
 ## Phone (1.19.0)
 The rsg-phone Casino app shows your chips and the shared tables through the read-only `GetChipInfo` and `GetTables` exports.
+
+## Notifications (1.23.0)
+Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.

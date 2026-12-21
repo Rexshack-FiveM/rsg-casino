@@ -180,7 +180,7 @@ function NativeSlots.open(index)
     local machine, theme = findMachine(spot)
     if not machine then return false end
     local res = Callback.await('slotOpen', index)
-    if not res or not res.ok then exports['rsg-core']:Notify(L(res and res.err or 'err_generic')) return true end
+    if not res or not res.ok then exports['rsg-core']:Notify(L(res and res.err or 'err_generic'), 'error') return true end
 
     local ped = PlayerPedId()
     local s = { machine = machine, theme = theme, chips = res.chips, bi = 1, bet = Config.SlotBets[1], last = 0, a = {}, b = {}, ang = { 0.0, 0.0, 0.0 }, alive = true, busy = false, t0 = GetGameTimer(), msg = L('slot_native_ready') }
@@ -274,12 +274,12 @@ function NativeSlots.open(index)
                     local r = Callback.await('slotSpin', index, s.bet)
                     while GetGameTimer() - t < 1100 do Wait(0) end -- let the button press finish before the reels start
                     if not r or not r.ok then
-                        exports['rsg-core']:Notify(L(r and r.err or 'err_generic')) s.busy = false anim(s, 'base_idle', true)
+                        exports['rsg-core']:Notify(L(r and r.err or 'err_generic'), 'error') s.busy = false anim(s, 'base_idle', true)
                     else
                         spin(s, r.reels)
                         s.chips, s.last = r.chips, r.win
                         strip(s)
-                        exports['rsg-core']:Notify(r.win > 0 and L('slot_native_win', r.win) or L('slot_native_lose'))
+                        exports['rsg-core']:Notify({ description = r.win > 0 and L('slot_native_win', r.win) or L('slot_native_lose'), type = r.win > 0 and 'success' or 'info', icon = r.win > 0 and 'money' or nil })
                         anim(s, r.win > 0 and 'win' or 'lose', false)
                         Wait(1500)
                         anim(s, 'base_idle', true)
