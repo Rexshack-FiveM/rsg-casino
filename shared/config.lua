@@ -118,8 +118,8 @@ Config.LogCage = 10000    -- log chip purchases and cash outs of at least this m
 
 -- The Lucky Wheel (the game's own wheel at the casino entrance: prop, position and spin clips come from its script). One spin per player
 -- every Cooldown seconds, stored in rsg_casino_wheel. The server picks the prize; the wheel then turns and stops on it.
--- The 20 segments follow the wheel's picture, from the segment at the pointer when it is at rest and onwards. The printed pictures
--- (clothes, RP, cash, chips, mystery, car, discount) cannot be changed, so the prizes below are plain rewards you set freely:
+-- The 20 segments follow the wheel's picture, from the segment at the pointer when it is at rest and onwards (the list is below). The printed
+-- pictures cannot be changed, so keep the order and set the rewards:
 --   kind 'cash' (a cash payment), 'chips' (casino chips, taken from the house funds), 'item' (item = name, amount = count).
 -- weight: the chance of a segment is its weight divided by the sum of all weights.
 Config.Wheel = {
@@ -127,17 +127,35 @@ Config.Wheel = {
     coords = vector3(1111.0519, 229.8579, -49.133), -- the wheel
     stand = vector3(1111.0519, 229.8492, -50.6409), -- where the player stands to spin it (also the start of the clips)
     radius = 1.6,
-    cooldown = 86400, -- seconds between two spins of the same character
+    cooldown = 604800, -- seconds between two spins of the same character (604800 = one week, 86400 = one day)
     carFallback = { kind = 'chips', amount = 25000 }, -- what the car segment pays to someone who has won the car already, or when rsg-dealership is not running
     big = 3000, -- a prize of at least this many (cash or chips) gets the bigger win clip
     segments = {
-        { kind = 'cash', amount = 250, weight = 8 }, { kind = 'cash', amount = 500, weight = 8 }, { kind = 'cash', amount = 750, weight = 6 }, { kind = 'cash', amount = 1000, weight = 5 },
-        { kind = 'chips', amount = 250, weight = 8 }, { kind = 'chips', amount = 500, weight = 8 }, { kind = 'chips', amount = 750, weight = 7 }, { kind = 'chips', amount = 1000, weight = 6 }, { kind = 'chips', amount = 1500, weight = 5 },
-        { kind = 'cash', amount = 2000, weight = 4 }, { kind = 'cash', amount = 3000, weight = 3 }, { kind = 'cash', amount = 4000, weight = 2 }, { kind = 'cash', amount = 5000, weight = 2 },
-        { kind = 'chips', amount = 2000, weight = 4 }, { kind = 'chips', amount = 3000, weight = 3 }, { kind = 'chips', amount = 4000, weight = 2 }, { kind = 'chips', amount = 5000, weight = 1 },
-        { kind = 'chips', amount = 10000, weight = 1 }, -- the mystery segment
-        { kind = 'car', weight = 1 }, -- the car segment: wins the podium car (Config.Podium.model) once per character; after that carFallback
-        { kind = 'cash', amount = 100, weight = 5 },
+        -- The wheel's printed pictures, from the game's own script (casino_lucky_wheel), segment 0 is at the pointer at rest:
+        --   0 clothes, 1 RP 2,500, 2 $20,000, 3 10,000 chips, 4 vehicle discount, 5 RP 5,000, 6 $30,000, 7 15,000 chips, 8 clothes, 9 RP 7,500,
+        --   10 20,000 chips, 11 mystery, 12 clothes, 13 RP 10,000, 14 $40,000, 15 25,000 chips, 16 clothes, 17 RP 15,000, 18 the car, 19 $50,000.
+        -- Cash, chips and the car pay exactly what is printed. Clothes, RP, the discount and the mystery have no equivalent here, so they pay
+        -- the small reward set below (change it freely; the picture on the wheel stays).
+        { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 0  clothes
+        { kind = 'cash', amount = 250, weight = 8 },    -- 1  RP 2,500
+        { kind = 'cash', amount = 20000, weight = 3 },  -- 2  $20,000
+        { kind = 'chips', amount = 10000, weight = 3 }, -- 3  10,000 chips
+        { kind = 'cash', amount = 1000, weight = 5 },   -- 4  vehicle discount
+        { kind = 'cash', amount = 500, weight = 7 },    -- 5  RP 5,000
+        { kind = 'cash', amount = 30000, weight = 2 },  -- 6  $30,000
+        { kind = 'chips', amount = 15000, weight = 2 }, -- 7  15,000 chips
+        { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 8 clothes
+        { kind = 'cash', amount = 750, weight = 6 },    -- 9  RP 7,500
+        { kind = 'chips', amount = 20000, weight = 1 }, -- 10 20,000 chips
+        { kind = 'chips', amount = 2500, weight = 3 },  -- 11 mystery
+        { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 12 clothes
+        { kind = 'cash', amount = 1000, weight = 5 },   -- 13 RP 10,000
+        { kind = 'cash', amount = 40000, weight = 1 },  -- 14 $40,000
+        { kind = 'chips', amount = 25000, weight = 1 }, -- 15 25,000 chips
+        { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 16 clothes
+        { kind = 'cash', amount = 1500, weight = 4 },   -- 17 RP 15,000
+        { kind = 'car', weight = 1 },                   -- 18 the car (once per character, then carFallback)
+        { kind = 'cash', amount = 50000, weight = 1 },  -- 19 $50,000
     },
 }
 Config.LogWheel = true -- log every spin to Discord (level alert for prizes of LogAlert or more)

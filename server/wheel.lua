@@ -67,7 +67,7 @@ Callback.register('wheelSpin', function(src)
         core:Log('casino', 'wheel', { src = src, title = 'Lucky Wheel spin', level = (seg.amount or 0) >= Config.LogAlert and 'alert' or 'success',
             fields = { { name = 'Segment', value = tostring(idx) }, { name = 'Prize', value = ('%s %s%s'):format(seg.kind, tostring(seg.amount or 1), seg.item and (' ' .. seg.item) or '') } } })
     end
-    return { ok = true, seg = idx - 1, kind = seg.kind, amount = seg.amount or 1, item = seg.item, big = seg.kind == 'car' or (seg.amount or 0) >= W.big }
+    return { ok = true, seg = idx - 1, kind = seg.kind, amount = seg.amount or 1, item = seg.label or seg.item, big = seg.kind == 'car' or (seg.amount or 0) >= W.big }
 end)
 
 AddEventHandler('playerDropped', function() busy[source] = nil end)

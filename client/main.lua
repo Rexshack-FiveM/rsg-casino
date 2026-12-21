@@ -1665,6 +1665,7 @@ end
 local function wheelClock(secs)
     secs = math.ceil(secs)
     local h, m = secs // 3600, (secs % 3600) // 60
+    if h >= 24 then return ('%dd %dh'):format(h // 24, h % 24) end
     return h > 0 and ('%dh %dm'):format(h, m) or ('%dm'):format(math.max(1, m))
 end
 
