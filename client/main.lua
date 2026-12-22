@@ -1588,6 +1588,32 @@ end)
 local WHEEL_MODEL = 'vw_prop_vw_luckywheel_02a'
 local wheelObj, wheelAngle, wheelBusy, wheelOwned = nil, 0.0, false, false
 
+-- The printed amounts: the game's decal sheet is replaced by images/wheel_decal.png (the same sheet with the amounts divided by 10).
+-- The runtime texture is made once; the swap is set again whenever the wheel is created, as the game's texture can be streamed out.
+local wheelTexReady
+local function wheelTexture()
+    local T = Config.Wheel.texture
+    if not T or not T.enabled then return end
+    if wheelTexReady == nil then
+        wheelTexReady = false
+        if not LoadResourceFile(GetCurrentResourceName(), T.file) then return dbg('wheel texture: ' .. T.file .. ' is missing (see the README)') end
+        local ok, err = pcall(function()
+            local txd = CreateRuntimeTxd('rsg_casino_wheel')
+            CreateRuntimeTextureFromImage(txd, 'decal', T.file)
+        end)
+        if not ok then return dbg('wheel texture: could not make the runtime texture', err) end
+        wheelTexReady = true
+    end
+    if wheelTexReady then
+        AddReplaceTexture(T.dict, T.name, 'rsg_casino_wheel', 'decal')
+        dbg('wheel texture: swapped', T.dict, T.name)
+    end
+end
+
+AddEventHandler('onResourceStop', function(res)
+    if res == GetCurrentResourceName() and wheelTexReady then RemoveReplaceTexture(Config.Wheel.texture.dict, Config.Wheel.texture.name) end
+end)
+
 local function wheelEntity()
     if wheelObj and DoesEntityExist(wheelObj) then return wheelObj end
     local c = Config.Wheel.coords
@@ -1614,6 +1640,7 @@ CreateThread(function()
                     SetEntityCollision(wheelObj, true, true)
                     wheelAngle = 0.0
                     SetEntityRotation(wheelObj, 0.0, 0.0, 0.0, 2, true)
+                    wheelTexture()
                 end
             end
         elseif not near and wheelObj and DoesEntityExist(wheelObj) then

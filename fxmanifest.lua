@@ -9,5 +9,5 @@ shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua',
 client_scripts { 'client/main.lua', 'client/slots.lua' }
 server_scripts { '@oxmysql/lib/MySQL.lua', 'server/main.lua', 'server/slots.lua', 'server/tables.lua', 'server/wheel.lua', 'server/horses.lua' }
 ui_page 'html/index.html'
-files { 'html/*', 'locales/*.json' }
+files { 'html/*', 'locales/*.json', 'images/*.png' }
 dependencies { 'rsg-core', 'rsg-inventory', 'oxmysql' }

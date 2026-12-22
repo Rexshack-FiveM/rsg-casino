@@ -128,35 +128,40 @@ Config.Wheel = {
     stand = vector3(1111.0519, 229.8492, -50.6409), -- where the player stands to spin it (also the start of the clips)
     radius = 1.6,
     cooldown = 604800, -- seconds between two spins of the same character (604800 = one week, 86400 = one day)
-    carFallback = { kind = 'chips', amount = 25000 }, -- what the car segment pays to someone who has won the car already, or when rsg-dealership is not running
+    carFallback = { kind = 'chips', amount = 2500 }, -- what the car segment pays to someone who has won the car already, or when rsg-dealership is not running
+    -- The amounts printed on the wheel come from a decal sheet that is swapped at run time (FiveM runtime texture, no streamed model). The sheet
+    -- is made from your own game files with tools/make_wheel_decal.py (see the README); without images/wheel_decal.png the wheel keeps its
+    -- original printed amounts, which are then ten times the prizes. Set enabled = false to turn the swap off.
+    texture = { enabled = true, file = 'images/wheel_decal.png', dict = 'vw_prop_vw_luckywheel', name = 'prop_luckywheel_decal_d' },
     big = 3000, -- a prize of at least this many (cash or chips) gets the bigger win clip
     segments = {
-        -- The wheel's printed pictures, from the game's own script (casino_lucky_wheel), segment 0 is at the pointer at rest:
-        --   0 clothes, 1 RP 2,500, 2 $20,000, 3 10,000 chips, 4 vehicle discount, 5 RP 5,000, 6 $30,000, 7 15,000 chips, 8 clothes, 9 RP 7,500,
-        --   10 20,000 chips, 11 mystery, 12 clothes, 13 RP 10,000, 14 $40,000, 15 25,000 chips, 16 clothes, 17 RP 15,000, 18 the car, 19 $50,000.
+        -- The wheel's printed pictures, from the game's own script (casino_lucky_wheel), segment 0 is at the pointer at rest. The original amounts
+        -- are ten times these; the texture below redraws the sheet with the amounts divided by 10, so what is printed is what is paid:
+        --   0 clothes, 1 RP 250, 2 $2,000, 3 1,000 chips, 4 vehicle discount, 5 RP 500, 6 $3,000, 7 1,500 chips, 8 clothes, 9 RP 750,
+        --   10 2,000 chips, 11 mystery, 12 clothes, 13 RP 1,000, 14 $4,000, 15 2,500 chips, 16 clothes, 17 RP 1,500, 18 the car, 19 $5,000.
         -- Cash, chips and the car pay exactly what is printed. Clothes give a free clothing store coupon (item clothing_coupon, rsg-character) and
         -- the vehicle discount gives a 10% coupon (item vehicle_discount, rsg-dealership). RP and the mystery have no equivalent here, so they
         -- pay the small reward set below (change it freely; the picture on the wheel stays).
         { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 0  clothes
         { kind = 'cash', amount = 250, weight = 8 },    -- 1  RP 2,500
-        { kind = 'cash', amount = 20000, weight = 3 },  -- 2  $20,000
-        { kind = 'chips', amount = 10000, weight = 3 }, -- 3  10,000 chips
+        { kind = 'cash', amount = 2000, weight = 3 },   -- 2  $2,000 (printed $2,000)
+        { kind = 'chips', amount = 1000, weight = 3 },  -- 3  1,000 chips
         { kind = 'item', item = 'vehicle_discount', label = 'Vehicle discount coupon (10%)', amount = 1, metadata = { percent = 10 }, weight = 5 }, -- 4  vehicle discount
         { kind = 'cash', amount = 500, weight = 7 },    -- 5  RP 5,000
-        { kind = 'cash', amount = 30000, weight = 2 },  -- 6  $30,000
-        { kind = 'chips', amount = 15000, weight = 2 }, -- 7  15,000 chips
+        { kind = 'cash', amount = 3000, weight = 2 },   -- 6  $3,000
+        { kind = 'chips', amount = 1500, weight = 2 },  -- 7  1,500 chips
         { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 8 clothes
         { kind = 'cash', amount = 750, weight = 6 },    -- 9  RP 7,500
-        { kind = 'chips', amount = 20000, weight = 1 }, -- 10 20,000 chips
+        { kind = 'chips', amount = 2000, weight = 1 },  -- 10 2,000 chips
         { kind = 'chips', amount = 2500, weight = 3 },  -- 11 mystery
         { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 12 clothes
         { kind = 'cash', amount = 1000, weight = 5 },   -- 13 RP 10,000
-        { kind = 'cash', amount = 40000, weight = 1 },  -- 14 $40,000
-        { kind = 'chips', amount = 25000, weight = 1 }, -- 15 25,000 chips
+        { kind = 'cash', amount = 4000, weight = 1 },   -- 14 $4,000
+        { kind = 'chips', amount = 2500, weight = 1 },  -- 15 2,500 chips
         { kind = 'item', item = 'clothing_coupon', label = 'Clothing coupon', amount = 1, weight = 8 }, -- 16 clothes
         { kind = 'cash', amount = 1500, weight = 4 },   -- 17 RP 15,000
         { kind = 'car', weight = 1 },                   -- 18 the car (once per character, then carFallback)
-        { kind = 'cash', amount = 50000, weight = 1 },  -- 19 $50,000
+        { kind = 'cash', amount = 5000, weight = 1 },   -- 19 $5,000
     },
 }
 Config.LogWheel = true -- log every spin to Discord (level alert for prizes of LogAlert or more)
