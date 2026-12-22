@@ -132,7 +132,7 @@ Config.Wheel = {
     -- The amounts printed on the wheel come from a decal sheet that is swapped at run time (FiveM runtime texture, no streamed model). The sheet
     -- is made from your own game files with tools/make_wheel_decal.py (see the README); without images/wheel_decal.png the wheel keeps its
     -- original printed amounts, which are then ten times the prizes. Set enabled = false to turn the swap off.
-    texture = { enabled = true, file = 'images/wheel_decal.png', dict = 'vw_prop_vw_luckywheel', name = 'prop_luckywheel_decal_d' },
+    texture = { enabled = true, file = 'images/wheel_decal.png', dict = 'vw_prop_vw_luckywheel', name = 'prop_luckywheel_decal_dprop_luckywheel_decal_a' },
     big = 3000, -- a prize of at least this many (cash or chips) gets the bigger win clip
     segments = {
         -- The wheel's printed pictures, from the game's own script (casino_lucky_wheel), segment 0 is at the pointer at rest. The original amounts

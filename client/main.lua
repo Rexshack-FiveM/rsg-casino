@@ -1589,29 +1589,43 @@ local WHEEL_MODEL = 'vw_prop_vw_luckywheel_02a'
 local wheelObj, wheelAngle, wheelBusy, wheelOwned = nil, 0.0, false, false
 
 -- The printed amounts: the game's decal sheet is replaced by images/wheel_decal.png (the same sheet with the amounts divided by 10).
--- The runtime texture is made once; the swap is set again whenever the wheel is created, as the game's texture can be streamed out.
-local wheelTexReady
-local function wheelTexture()
+-- The runtime texture is made once; the swap is set again whenever the wheel is created (and a few times after, as the game's texture
+-- dictionary can still be loading). /wheeltex [dict] [texture] re-applies it and prints what happened, to try other names without a restart.
+local wheelTexReady, wheelTexSwapped
+local function wheelTexture(dict, name, say)
     local T = Config.Wheel.texture
     if not T or not T.enabled then return end
+    local function out(...) if say or Config.Debug then print('[rsg-casino] wheel texture:', ...) end end
     if wheelTexReady == nil then
         wheelTexReady = false
-        if not LoadResourceFile(GetCurrentResourceName(), T.file) then return dbg('wheel texture: ' .. T.file .. ' is missing (see the README)') end
+        if not LoadResourceFile(GetCurrentResourceName(), T.file) then print('[rsg-casino] wheel texture: ' .. T.file .. ' is missing (see the README)') return end
         local ok, err = pcall(function()
             local txd = CreateRuntimeTxd('rsg_casino_wheel')
             CreateRuntimeTextureFromImage(txd, 'decal', T.file)
         end)
-        if not ok then return dbg('wheel texture: could not make the runtime texture', err) end
+        if not ok then print('[rsg-casino] wheel texture: the runtime texture could not be made:', err) return end
         wheelTexReady = true
     end
-    if wheelTexReady then
-        AddReplaceTexture(T.dict, T.name, 'rsg_casino_wheel', 'decal')
-        dbg('wheel texture: swapped', T.dict, T.name)
-    end
+    if not wheelTexReady then return out('not ready (file missing or runtime texture failed, see the first message)') end
+    dict, name = dict or T.dict, name or T.name
+    -- the game only knows the texture while its dictionary is loaded: ask for it by name and wait (it is the one the wheel itself uses)
+    RequestStreamedTextureDict(dict, false)
+    local n = 0
+    while not HasStreamedTextureDictLoaded(dict) and n < 60 do Wait(50) n = n + 1 end
+    local loaded = HasStreamedTextureDictLoaded(dict)
+    out('dictionary', dict, loaded and 'loaded' or 'NOT loaded (no streamed dictionary of that name)')
+    if not loaded then return end
+    if wheelTexSwapped then RemoveReplaceTexture(wheelTexSwapped[1], wheelTexSwapped[2]) wheelTexSwapped = nil end
+    local ok, err = pcall(AddReplaceTexture, dict, name, 'rsg_casino_wheel', 'decal')
+    if not ok then return out('AddReplaceTexture failed:', err) end
+    wheelTexSwapped = { dict, name }
+    out('swap set for', dict, name, '(if the game printed "Could not find original texture" above, the texture name is wrong)')
 end
 
+RegisterCommand('wheeltex', function(_, args) wheelTexture(args[1], args[2], true) end, false)
+
 AddEventHandler('onResourceStop', function(res)
-    if res == GetCurrentResourceName() and wheelTexReady then RemoveReplaceTexture(Config.Wheel.texture.dict, Config.Wheel.texture.name) end
+    if res == GetCurrentResourceName() and wheelTexSwapped then RemoveReplaceTexture(wheelTexSwapped[1], wheelTexSwapped[2]) end
 end)
 
 local function wheelEntity()
@@ -1641,6 +1655,8 @@ CreateThread(function()
                     wheelAngle = 0.0
                     SetEntityRotation(wheelObj, 0.0, 0.0, 0.0, 2, true)
                     wheelTexture()
+                    SetTimeout(1500, function() wheelTexture() end)
+                    SetTimeout(5000, function() wheelTexture() end)
                 end
             end
         elseif not near and wheelObj and DoesEntityExist(wheelObj) then
