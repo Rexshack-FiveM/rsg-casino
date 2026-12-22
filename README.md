@@ -29,6 +29,12 @@ Big wins and losses (`Config.LogWin`, alert level from `Config.LogAlert`), large
 ## Target
 With rsg-target running, hold the target key (Left Alt), aim at the cage, a slot machine or a table and click. Without it, or with `Config.UseTarget = false`, the marker and E are used.
 
+## 1.23.1: fixes
+
+- Restarting the resource during an Inside Track race returns the stake.
+- The chip item name sent to the screen follows `Config.ChipItem`.
+- Removed unused code and text keys.
+
 ## Support
 - https://buymeacoffee.com/rexshack
 - https://rexshack.tebex.store

@@ -127,6 +127,17 @@ Callback.register('horseBet', function(src, slot, amount)
     return { ok = true, order = order, duration = duration, seed = math.random(1, 2000000000), payout = amount + profit, chips = Casino.chips(src) }
 end)
 
+-- A restart in the middle of a race gives the stake back (it is only counted as the house's when the race ends).
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for src, s in pairs(sessions) do
+        if s.state == 'run' and GetPlayerName(src) then
+            s.token = nil
+            Casino.giveChips(src, s.amount)
+        end
+    end
+end)
+
 -- A player who leaves mid race forfeits the bet (the house already holds it); the reservation is released with the race.
 AddEventHandler('playerDropped', function()
     local s = sessions[source]

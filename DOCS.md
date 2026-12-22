@@ -212,3 +212,9 @@ Read-only server exports for rsg-phone: `GetChipInfo()` returns `{ item, value }
 
 ## Notifications (1.23.0)
 Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
+
+## 1.23.1: fixes
+
+- Restarting the resource during an Inside Track race returns the stake.
+- The chip item name sent to the screen follows `Config.ChipItem`.
+- Removed unused code and text keys.

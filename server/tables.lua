@@ -128,7 +128,6 @@ end
 ---------------------------------------------------------------- what each player sees
 local function view(t, viewer)
     local c = t.cfg
-    local reveal = t.phase == 'show' or t.phase == 'dealer' or t.phase == 'result' or t.phase == 'spin'
     local v = {
         id = c.id, game = c.game, label = c.label, min = c.min, max = c.max, phase = t.phase,
         remaining = math.max(0, t.deadline - os.time()), turn = t.turn, you = viewer, chips = Casino.chips(viewer), seats = {},

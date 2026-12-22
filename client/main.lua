@@ -47,7 +47,7 @@ AddEventHandler('rsg-casino:client:close', close)
 local function show(payload)
     payload.action = 'open'
     payload.labels = labels
-    payload.chipItem = 'casino_chip'
+    payload.chipItem = Config.ChipItem
     isOpen = true
     SetNuiFocus(true, true)
     SetNuiFocusKeepInput(true)
@@ -734,7 +734,6 @@ local function sound(name) if Config.Dealers.Sounds then PlaySoundFrontend(-1, n
 
 function dealerReact(v)
     if lastPhase[v.id] == v.phase then return end
-    local previous = lastPhase[v.id]
     lastPhase[v.id] = v.phase
     local d = dealers[v.id]
     if not d then return end
