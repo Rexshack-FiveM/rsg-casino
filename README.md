@@ -35,6 +35,12 @@ With rsg-target running, hold the target key (Left Alt), aim at the cage, a slot
 - The chip item name sent to the screen follows `Config.ChipItem`.
 - Removed unused code and text keys.
 
+## 1.23.3: fixes
+
+- Lucky Wheel: when an item does not fit in the inventory, the screen and the log now say the $500 cash that was paid instead of the item.
+- The table tint and the video wall look up their game functions under both known names.
+- Unused code removed.
+
 ## Support
 - https://buymeacoffee.com/rexshack
 - https://rexshack.tebex.store

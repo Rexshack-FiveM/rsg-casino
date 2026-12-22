@@ -1,6 +1,5 @@
 -- Inside Track (single event): the server draws the six horses, the finishing order and the times, takes the bet and pays it when the race is over.
 -- The client only shows the race on the game's own screens. Odds, silks and the weighted draw follow am_mp_casino.
-local core = exports['rsg-core']
 local fail = Casino.fail
 local sessions = {} -- [src] = { horses = {id x6}, state = 'bet'|'run', ... }
 

@@ -654,7 +654,7 @@ local function rlSpin(d, v)
             if not ballLoop then ballClip('loop_ball', true, false) end
             wheel('exit_' .. n .. '_wheel', false, true)
             ballClip('exit_' .. n .. '_ball', false, true)
-            SetEntityVisible(ball, true, false)
+            if ball and DoesEntityExist(ball) then SetEntityVisible(ball, true, false) end
         end)
         if not ok then print(('[rsg-casino] roulette spin: %s'):format(tostring(err))) end
     end)
@@ -1137,7 +1137,6 @@ local function rlAim(s)
         s.dbgAt = GetGameTimer() + 1000
         print(('[rsg-casino] aim: mouse %.2f/%.2f -> %s at %.2f/%.2f'):format(nx, ny, best and best.key or '?', bx or -1, by or -1))
     end
-    s.hit = nil
     if not best then return false end
     if best.m then
         if s.mkey == best.key then return false end
@@ -1182,7 +1181,6 @@ function rlCursor(s)
     -- the ghost chip (the one you would place) lies under the mouse, or on the spot of the target when the keys are used
     local cfg = tableConfig(s.v.id)
     local lx, ly = rlSpot(s.key)
-    if s.cam and s.hit then lx, ly = s.hit[1], s.hit[2] end
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947 + 0.004)
     local name = chipModel(s.amounts[s.idx] or 1)
@@ -1390,6 +1388,7 @@ end
 ---------------------------------------------------------------- table props
 -- The game's script creates the roulette tables itself (only when there is none near the spot), with a tint and forced into the
 -- gaming floor room of the interior. The same here, locally, while the player is near.
+local setTint = SetObjectTintIndex or SetObjectTextureVariation -- the same native under its two names
 CreateThread(function()
     while true do
         local pos = GetEntityCoords(PlayerPedId())
@@ -1412,7 +1411,7 @@ CreateThread(function()
                                 local o = CreateObjectNoOffset(model, c.x, c.y, c.z, false, false, false)
                                 if o and o ~= 0 then
                                     SetEntityHeading(o, t.scene.heading + 0.0)
-                                    SetObjectTintIndex(o, t.prop.tint or 0)
+                                    setTint(o, t.prop.tint or 0)
                                     FreezeEntityPosition(o, true)
                                     local interior = GetInteriorAtCoords(c.x, c.y, c.z)
                                     if interior and interior ~= 0 and t.prop.room then ForceRoomForEntity(o, interior, GetHashKey(t.prop.room)) end
@@ -1440,6 +1439,7 @@ end)
 
 ---------------------------------------------------------------- Video wall
 -- The game plays its playlists on the render target CasinoScreen_01, linked to the prop vw_vwint01_video_overlay (am_mp_casino)
+local drawOnTarget = DrawSpriteNamedRendertarget or DrawInteractiveSprite -- the same native under its two names
 local wallId, wallTarget, wallWinUntil, wallList = nil, 'CasinoScreen_01', 0, nil
 
 local function wallPlaylist()
@@ -1492,7 +1492,7 @@ CreateThread(function()
                 SetTextRenderId(wallId)
                 SetScriptGfxDrawOrder(4)
                 SetScriptGfxDrawBehindPausemenu(true)
-                DrawSpriteNamedRendertarget('Prop_Screen_Vinewood', 'BG_Wall_Colour_4x4', 0.25, 0.5, 0.5, 1.0, 0.0, 255, 255, 255, 255, 0)
+                drawOnTarget('Prop_Screen_Vinewood', 'BG_Wall_Colour_4x4', 0.25, 0.5, 0.5, 1.0, 0.0, 255, 255, 255, 255, 0)
                 DrawTvChannel(0.5, 0.5, 1.0, 1.0, 0.0, 255, 255, 255, 255)
                 SetTextRenderId(GetDefaultScriptRendertargetRenderId())
             end

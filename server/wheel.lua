@@ -35,8 +35,6 @@ Callback.register('wheelSpin', function(src)
 
     local idx = pick()
     local seg = W.segments[idx]
-    local given = true
-    local carLabel
     if seg.kind == 'car' then
         local P = Config.Podium
         local plate
@@ -46,22 +44,21 @@ Callback.register('wheelSpin', function(src)
             if not plate then MySQL.update.await('DELETE FROM rsg_casino_wheel_cars WHERE citizenid = ? AND model = ?', { cid, P.model }) end
         end
         if plate then
-            carLabel = P.label or P.model
-            seg = { kind = 'car', amount = 1, item = carLabel, plate = plate }
+            seg = { kind = 'car', amount = 1, item = P.label or P.model }
         else
             seg = { kind = W.carFallback.kind, amount = W.carFallback.amount, item = W.carFallback.item }
         end
     end
     if seg.kind == 'cash' then
-        given = core:AddMoney(src, 'cash', seg.amount, 'casino:wheel') ~= false
+        core:AddMoney(src, 'cash', seg.amount, 'casino:wheel')
     elseif seg.kind == 'chips' then
         Casino.setFunds(math.max(0, Casino.funds - seg.amount)) -- the chips come out of the house funds
         Casino.giveChips(src, seg.amount)
-    elseif seg.kind == 'car' then
-        given = true -- handed over above
     elseif seg.kind == 'item' and seg.item then
-        given = inv:AddItem(src, seg.item, seg.amount or 1, seg.metadata) == true
-        if not given then core:AddMoney(src, 'cash', 500, 'casino:wheel') end
+        if inv:AddItem(src, seg.item, seg.amount or 1, seg.metadata) ~= true then
+            seg = { kind = 'cash', amount = 500 } -- no room for it: cash instead, and that is what the player is told
+            core:AddMoney(src, 'cash', seg.amount, 'casino:wheel')
+        end
     end
     if Config.LogWheel then
         core:Log('casino', 'wheel', { src = src, title = 'Lucky Wheel spin', level = (seg.amount or 0) >= Config.LogAlert and 'alert' or 'success',

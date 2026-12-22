@@ -346,7 +346,7 @@ function rouletteBoard(v) {
   return h('div', {}, board, doz, out)
 }
 
-function drawTable(v, first) {
+function drawTable(v) {
   S.table = v
   setChips(v.chips)
   const gameName = t('g_' + v.game)
@@ -470,7 +470,7 @@ window.addEventListener('message', e => {
     S.bet = null
     if (d.mode === 'cage') { S.cash = d.cage.cash; S.bank = d.cage.bank; S.chips = d.cage.chips; S.max = d.cage.max; S.tab = 'buy'; drawCage() }
     else if (d.mode === 'slots') drawSlots(d.slot)
-    else if (d.mode === 'table') drawTable(d.table, true)
+    else if (d.mode === 'table') drawTable(d.table)
   } else if (d.action === 'aim') aim.hidden = !d.on
   else if (d.action === 'bar') drawBar(d)
   else if (d.action === 'table' && S.mode === 'table') drawTable(d.table)

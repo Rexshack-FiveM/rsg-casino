@@ -1,4 +1,3 @@
-local core = exports['rsg-core']
 local fail = Casino.fail
 
 local total, maxPay = 0, Config.TwoCherries

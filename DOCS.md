@@ -43,6 +43,12 @@ Channel `casino` (set `set rsg_webhook_casino "..."` or `set rsg_webhook`). Even
 - No splits, insurance, pair-plus or side bets.
 - Nothing has been tested in game.
 
+## 1.23.3: fixes
+
+- Lucky Wheel: when an item does not fit in the inventory, the screen and the log now say the $500 cash that was paid instead of the item.
+- The table tint and the video wall look up their game functions under both known names.
+- Unused code removed.
+
 ## Support
 - https://buymeacoffee.com/rexshack
 - https://rexshack.tebex.store
