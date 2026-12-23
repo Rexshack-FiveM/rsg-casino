@@ -6,6 +6,7 @@ local tableProps = {} -- the spawned table props, see the table props section
 local dealerReact, bjSync -- defined with the dealers below, called from the table event
 local slim -- the seated three card poker or blackjack session (nil when not seated), see the seated play section
 local slimOpen, slimUpdate, slimClose
+local clearTable -- takes the cards off a table the player leaves, see the dealer reactions
 local updateChips, clearChips -- the chip props on the poker table, see the chips section
 
 local function notify(msg, kind, icon) exports['rsg-core']:Notify({ description = msg, type = kind, icon = icon }) end
@@ -37,6 +38,7 @@ local function close()
     closing = true
     if mode == 'table' then Callback.await('leave') end
     clearChips(tableId)
+    clearTable(tableId)
     mode, slotIndex, tableId = nil, nil, nil
     slimClose()
     hide()
@@ -97,6 +99,7 @@ RegisterNetEvent('rsg-casino:client:table', function(v)
     if mode ~= 'table' then return end
     if not v then
         clearChips(tableId)
+        clearTable(tableId)
         mode, tableId = nil, nil
         slimClose()
         hide()
@@ -716,7 +719,7 @@ CreateThread(function()
                 local d = dealers[t.id]
                 if near and not d then spawnDealer(t)
                 elseif not near and d then removeDealer(t.id)
-                elseif d and not t.scene and DoesEntityExist(d.ped) and not IsEntityPlayingAnim(d.ped, DICT_SHARED, d.prefix .. 'idle', 3) and not d.busy then
+                elseif d and not t.scene and DoesEntityExist(d.ped) and not IsEntityPlayingAnim(d.ped, DICT_SHARED, d.prefix .. 'idle', 3) then
                     playDealer(d, DICT_SHARED, 'idle', 1) -- back to the idle after a one-off animation
                 end
             end
@@ -727,6 +730,16 @@ end)
 
 -- Dealer reactions follow the table phase the server sends.
 local lastPhase = {}
+-- Nobody tells this player about the table any more, so its cards would lie there until they walk away.
+function clearTable(id)
+    if not id then return end
+    lastPhase[id] = nil
+    local d = dealers[id]
+    if not d or (d.cfg.game ~= 'threecard' and d.cfg.game ~= 'blackjack') then return end
+    clearCards(d)
+    bjClear(d)
+    runSeq(d, {}) -- idle
+end
 local function myRow(v)
     for _, s in ipairs(v.seats or {}) do if s.src == v.you then return s end end
 end
@@ -945,8 +958,9 @@ function updateChips(v)
             end
         end
     end
-    for key, e in pairs(chips[v.id] or {}) do
-        if not here[tonumber(key:match('^(%d+):'))] then setChip(v.id, cfg, tonumber(key:match('^(%d+):')), tonumber(key:match(':(%d+)$')), 0) end
+    for key in pairs(chips[v.id] or {}) do
+        local chair = tonumber(key:match('^(%d+):'))
+        if not here[chair] then setChip(v.id, cfg, chair, tonumber(key:match(':(%d+)$')), 0) end
     end
 end
 
@@ -1001,7 +1015,6 @@ local function seatScene(s, dict, clip, loop, cards)
                 s.active[#s.active + 1] = p
             end
         end
-        if #s.active > 0 then s.props = true end
         dbg(('%s: %d of 3 own card props animated'):format(clip, #s.active))
     end
     return GetAnimDuration(dict, clip)
@@ -1029,10 +1042,6 @@ local function seatSeq(s, steps)
     end)
 end
 
-local function tableConfig(id)
-    for _, c in ipairs(Config.Tables) do if c.id == id then return c end end
-end
-
 -- A camera above the layout and the mouse as the cursor, as in the game: the screen position of the mouse is turned into a ray from the
 -- camera, cut with the table top, and the closest spot of the layout becomes the target.
 -- The layout camera looks straight down at the layout and is moved until the layout (with a margin) just fills the screen width. This
@@ -1049,7 +1058,7 @@ end
 
 local function rlCamOn(s)
     if s.cam or s.camOff then return end
-    local cfg = tableConfig(s.v.id)
+    local cfg = tableCfg[s.v.id]
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local ox, oy = RL_VIEW.cx - 0.097, RL_VIEW.cy - 0.42
     local d = 0.9
@@ -1057,11 +1066,12 @@ local function rlCamOn(s)
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
     SetCamCoord(cam, pos.x, pos.y, pos.z)
     SetCamRot(cam, -90.0, 0.0, h, 2) -- screen right is the layout's x, screen up its y
-    SetCamFov(50.0)
+    SetCamFov(cam, 50.0)
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 700, true, false)
     s.cam = cam
     s.cx, s.cy = 0.5, 0.5
+    s.aimUntil = GetGameTimer() + 3000 -- the camera is still moving: the spot under the mouse changes by itself
     rlFocus(true)
     CreateThread(function()
         Wait(800)
@@ -1116,16 +1126,20 @@ do
     for _, k in ipairs({ 'm:0,1', 'm:0,2', 'm:0,3', 'm:0,1,2', 'm:0,2,3', 'm:0,1,2,3' }) do RL_CELLS[#RL_CELLS + 1] = { key = k, m = true, w = 1.0 } end
 end
 
+for _, cell in ipairs(RL_CELLS) do cell.x, cell.y = rlSpot(cell.key) end
+
 -- Moves the target to the bet closest to the mouse on the screen (the engine projects every bet; the mouse is controls 239/240, as in the game).
-local function rlAim(s)
+-- Only when the mouse has moved, so the arrow keys keep the bet they chose; force: a click always means the mouse.
+local function rlAim(s, force)
     local nx, ny = s.cx or 0.5, s.cy or 0.5
-    local cfg = tableConfig(s.v.id)
+    if not force and not Config.Debug and nx == s.ax and ny == s.ay and GetGameTimer() > (s.aimUntil or 0) then return false end
+    s.ax, s.ay = nx, ny
+    local cfg = tableCfg[s.v.id]
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local w, hh = GetActiveScreenResolution()
     local best, bd, bx, by = nil, 1e9
     for _, cell in ipairs(RL_CELLS) do
-        local lx, ly = rlSpot(cell.key)
-        local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947)
+        local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, cell.x, cell.y, 0.947)
         local on, sx, sy = GetScreenCoordFromWorldCoord(o.x, o.y, o.z)
         if on then
             if Config.Debug and not cell.m then DrawRect(sx, sy, 0.004, 0.007, 255, 255, 0, 255) end -- debug: where every bet is on the screen
@@ -1179,7 +1193,7 @@ function rlCursor(s)
     s.key = s.mkey or row[col]
     s.target = rlLabel(s.key)
     -- the ghost chip (the one you would place) lies under the mouse, or on the spot of the target when the keys are used
-    local cfg = tableConfig(s.v.id)
+    local cfg = tableCfg[s.v.id]
     local lx, ly = rlSpot(s.key)
     local c, h = cfg.scene.coords, cfg.scene.heading + 0.0
     local o = GetOffsetFromCoordAndHeadingInWorldCoords(c.x, c.y, c.z, h, lx, ly, 0.947 + 0.004)
@@ -1266,10 +1280,7 @@ local function slimKeys(s)
                 s.idx = IsControlJustPressed(0, KEY.play) and s.idx % #s.amounts + 1 or (s.idx - 2) % #s.amounts + 1
                 sendBar(s)
             elseif s.rl and v.phase == 'bet' and IsControlJustPressed(0, KEY.bet) then
-                run(function()
-                    local r = Callback.await('bet', s.key, s.amounts[s.idx])
-                    if r and r.ok then seatSeq(s, { { DICT_RLP, 'READY_UP_' .. (s.amounts[s.idx] >= v.min * 10 and 'HIGH' or s.amounts[s.idx] >= v.min * 3 and 'MID' or 'NO') .. '_BET_INTRO_SEAT' .. s.slot } }) else notify(L(r and r.err or 'err_generic'), 'error') end
-                end)
+                rlPlace(s)
             elseif v.phase == 'bet' and IsControlJustPressed(0, KEY.right) then
                 s.idx = s.idx % #s.amounts + 1
                 sendBar(s)
@@ -1316,7 +1327,7 @@ function slimOpen(v)
         local n = v.min * m
         if n <= v.max and s.amounts[#s.amounts] ~= n then s.amounts[#s.amounts + 1] = n end
     end
-    s.pos, s.rot = chairPose(tableConfig(v.id), s.slot) -- nil when the prop is not found: the player then plays standing
+    s.pos, s.rot = chairPose(tableCfg[v.id], s.slot) -- nil when the prop is not found: the player then plays standing
     slim, isOpen = s, true
     if s.pos then seatSeq(s, { { DICT_SEAT, 'sit_enter_left' } }) end
     if s.rl and v.phase == 'bet' then rlCamOn(s) end
@@ -1339,7 +1350,6 @@ function slimUpdate(v)
             end
         end
         if v.phase == 'bet' then
-            s.props = false
             seatSeq(s, {}) -- the old cards are gone: lean back to the idle sit
         end
         -- once the dealer has dealt, pick the cards up to look at them (they are real props on the table, there is no card display)
@@ -1592,10 +1602,10 @@ local wheelObj, wheelAngle, wheelBusy, wheelOwned = nil, 0.0, false, false
 -- The runtime texture is made once; the swap is set again whenever the wheel is created (and a few times after, as the game's texture
 -- dictionary can still be loading). /wheeltex [dict] [texture] re-applies it and prints what happened, to try other names without a restart.
 local wheelTexReady, wheelTexSwapped
-local function wheelTexture(dict, name, say)
+local function wheelTexture(dict, name, verbose)
     local T = Config.Wheel.texture
     if not T or not T.enabled then return end
-    local function out(...) if say or Config.Debug then print('[rsg-casino] wheel texture:', ...) end end
+    local function out(...) if verbose or Config.Debug then print('[rsg-casino] wheel texture:', ...) end end
     if wheelTexReady == nil then
         wheelTexReady = false
         if not LoadResourceFile(GetCurrentResourceName(), T.file) then print('[rsg-casino] wheel texture: ' .. T.file .. ' is missing (see the README)') return end
@@ -1904,6 +1914,7 @@ local function hrPlace()
     hr.state = 'wait'
     local r = Callback.await('horseBet', hr.horse, hr.bet)
     dbg('inside track: bet answer', r and r.ok, r and r.err)
+    if not hrOpen then return end -- closed while the server answered
     if not (r and r.ok) then
         hr.state = 'pick'
         return notify(L(r and r.err or 'err_generic'), 'error')
@@ -2065,14 +2076,14 @@ RegisterNUICallback('aimClick', function(_, cb)
         return cb({})
     end
     local s = slim
-    if s and s.cam then rlAim(s) sendBar(s) rlPlace(s) end
+    if s and s.cam then rlAim(s, true) sendBar(s) rlPlace(s) end
     cb({})
 end)
 RegisterNUICallback('aimRemove', function(_, cb)
     if hrOpen then hrBack() return cb({}) end
     local s = slim
     if s and s.cam and s.v.phase == 'bet' then
-        rlAim(s) sendBar(s)
+        rlAim(s, true) sendBar(s)
         local r = Callback.await('unbet', s.key)
         if not (r and r.ok) then notify(L(r and r.err or 'err_generic'), 'error') end
     end

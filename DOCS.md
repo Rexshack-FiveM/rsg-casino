@@ -49,6 +49,12 @@ Channel `casino` (set `set rsg_webhook_casino "..."` or `set rsg_webhook`). Even
 - The table tint and the video wall look up their game functions under both known names.
 - Unused code removed.
 
+## 1.23.4: fixes
+
+- Roulette: the arrow keys work while the layout camera is on, and the search for the bet under the mouse only runs when the mouse moves.
+- Blackjack and three card poker: the cards are cleared when you leave the table.
+- Unused code removed.
+
 ## Support
 - https://buymeacoffee.com/rexshack
 - https://rexshack.tebex.store
