@@ -10,8 +10,8 @@ rsg-core (callbacks, locale, money, logging), rsg-inventory (the chip item) and 
 
 ## Chips and the cage
 - Chips are the item `casino_chip` (created automatically with weight 1). `Config.ChipValue` dollars per chip, `Config.MinBuy` and `Config.MaxBuy` limit a purchase, `Config.PayFrom` lists the accounts tried in order.
-- Buying uses the money reason `transfer:casino_chips` and cashing out `transfer:casino_cashout`, so rsg-economy does not count them as money created or removed. A refund after a failed purchase uses `refund:casino`.
-- Winnings that do not fit in the inventory are paid to the bank (`transfer:casino_payout`).
+- Buying uses the money reason `casino:chips` and cashing out `casino:cashout`. rsg-economy counts them as money removed and created, so the difference is what the casino really takes from or gives to the players. A refund after a failed purchase uses `refund:casino`.
+- Winnings that do not fit in the inventory are paid to the bank (`casino:payout`).
 
 ## House bankroll
 `rsg_casino_state` (name `funds`). A bet reserves the most the house could lose on it; if funds minus open reservations is lower, the bet is refused (`err_house`). Results add or remove chips from the funds. `/casinofunds` shows and changes it. Server export `GetFunds()`.
@@ -232,3 +232,6 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 - Restarting the resource during an Inside Track race returns the stake.
 - The chip item name sent to the screen follows `Config.ChipItem`.
 - Removed unused code and text keys.
+
+## 1.23.5: economy
+Chips bought and cashed out are counted by rsg-economy (`casino:chips`, `casino:cashout`, `casino:payout`). Before, winnings and losses did not show in its statistics.

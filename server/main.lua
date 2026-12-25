@@ -53,7 +53,7 @@ function Casino.giveChips(src, n)
     n = math.tointeger(n)
     if not n or n < 1 then return true end
     if inv:AddItem(src, Config.ChipItem, n) then return true end
-    core:AddMoney(src, 'bank', n * Config.ChipValue, 'transfer:casino_payout')
+    core:AddMoney(src, 'bank', n * Config.ChipValue, 'casino:payout')
     exports['rsg-core']:Notify(src, { description = L('paid_bank', n * Config.ChipValue), type = 'success', icon = 'money' })
     return false
 end
@@ -122,7 +122,7 @@ Callback.register('cageBuy', function(src, amount)
     local d = core:GetPlayerData(src)
     local paid
     for _, acc in ipairs(Config.PayFrom) do
-        if d and (d.money[acc] or 0) >= cost and core:RemoveMoney(src, acc, cost, 'transfer:casino_chips') then paid = acc break end
+        if d and (d.money[acc] or 0) >= cost and core:RemoveMoney(src, acc, cost, 'casino:chips') then paid = acc break end
     end
     if not paid then return fail('err_funds') end
     if not inv:AddItem(src, Config.ChipItem, amount) then
@@ -145,7 +145,7 @@ Callback.register('cageCash', function(src, amount)
     if not Casino.ready(src, 800) then return fail('err_busy') end
     if not Casino.takeChips(src, amount) then return fail('err_chips') end
     local value = amount * Config.ChipValue
-    if not core:AddMoney(src, 'cash', value, 'transfer:casino_cashout') then
+    if not core:AddMoney(src, 'cash', value, 'casino:cashout') then
         Casino.giveChips(src, amount)
         return fail('err_generic')
     end
