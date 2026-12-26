@@ -1,4 +1,4 @@
-:root { --bg: #0e1118; --panel: #151a24; --panel2: #1c2230; --line: #2a3142; --text: #eef1f7; --dim: #98a1b5; --accent: #2dd4bf; --gold: #fbbf24; --warn: #fb923c; --btn-ok: #007a5a; --btn-bad: #b84800; --felt: #0f3d36; }
+:root { --panel: #151a24; --panel2: #1c2230; --line: #2a3142; --text: #eef1f7; --dim: #98a1b5; --accent: #2dd4bf; --gold: #fbbf24; --btn-ok: #007a5a; --btn-bad: #b84800; --felt: #0f3d36; }
 * { box-sizing: border-box; }
 body { margin: 0; background: transparent; font: 14px system-ui, sans-serif; color: var(--text); user-select: none; }
 #casino[hidden] { display: none; }

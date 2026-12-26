@@ -235,3 +235,6 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 
 ## 1.23.5: economy
 Chips bought and cashed out are counted by rsg-economy (`casino:chips`, `casino:cashout`, `casino:payout`). Before, winnings and losses did not show in its statistics.
+
+## 1.23.6: clean-up
+Unused code is gone. Nothing works differently.
