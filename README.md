@@ -162,3 +162,6 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 
 ## 1.23.6: clean-up
 Unused code is gone. Nothing works differently.
+
+## 1.23.7: cuffed players
+A cuffed or jailed player cannot go into the casino, which took them away from the police. Everybody can still leave. The server checks this with rsg-police.

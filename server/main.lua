@@ -195,12 +195,18 @@ CreateThread(function()
 end)
 
 ---------------------------------------------------------------- teleport (street <-> casino)
+local function held(src)
+    if GetResourceState('rsg-police') ~= 'started' then return false end
+    local ok, yes = pcall(function() return exports['rsg-police']:IsCuffed(src) or exports['rsg-police']:IsJailed(src) end)
+    return ok and yes == true
+end
 -- The client only says which door it uses ('in' from the street, 'out' from the casino); the destination comes from the config.
 Callback.register('teleport', function(src, dir)
     local tp = Config.Teleport
     if not tp or not tp.enabled or (dir ~= 'in' and dir ~= 'out') then return fail('err_invalid') end
     local cid, err = Casino.ctx(src)
     if not cid then return fail(err) end
+    if dir == 'in' and held(src) then return fail('err_generic') end -- no way to get away from the police
     if not Casino.ready(src, tp.cooldown) then return fail('err_busy') end
     local from = dir == 'in' and tp.outside or tp.inside
     local to = dir == 'in' and tp.inside or tp.outside
