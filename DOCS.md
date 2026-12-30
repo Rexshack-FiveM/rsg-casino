@@ -241,3 +241,6 @@ Unused code is gone. Nothing works differently.
 
 ## 1.23.7: cuffed players
 A cuffed or jailed player cannot go into the casino, which took them away from the police. Everybody can still leave. The server checks this with rsg-police.
+
+## 1.23.8: fix
+A cash prize of the Lucky Wheel still arrives when the player leaves the server in that moment. Needs rsg-core 2.24.0.

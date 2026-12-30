@@ -50,14 +50,14 @@ Callback.register('wheelSpin', function(src)
         end
     end
     if seg.kind == 'cash' then
-        core:AddMoney(src, 'cash', seg.amount, 'casino:wheel')
+        core:PayCharacter(cid, 'cash', seg.amount, 'casino:wheel')
     elseif seg.kind == 'chips' then
         Casino.setFunds(math.max(0, Casino.funds - seg.amount)) -- the chips come out of the house funds
         Casino.giveChips(src, seg.amount)
     elseif seg.kind == 'item' and seg.item then
         if inv:AddItem(src, seg.item, seg.amount or 1, seg.metadata) ~= true then
             seg = { kind = 'cash', amount = 500 } -- no room for it: cash instead, and that is what the player is told
-            core:AddMoney(src, 'cash', seg.amount, 'casino:wheel')
+            core:PayCharacter(cid, 'cash', seg.amount, 'casino:wheel')
         end
     end
     if Config.LogWheel then
