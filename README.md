@@ -168,3 +168,6 @@ A cuffed or jailed player cannot go into the casino, which took them away from t
 
 ## 1.23.8: fix
 A cash prize of the Lucky Wheel still arrives when the player leaves the server in that moment. Needs rsg-core 2.24.0.
+
+## License
+Copyright (C) 2026 RexShack. Released under the [GNU General Public License v3.0](LICENSE) (GPLv3).
